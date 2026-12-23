@@ -4,6 +4,7 @@ const IKON = {
   stok: 'M4 13a8 8 0 0 1 16 0zM2 13h20v3H2zM10 5v5M14 5v5', cuti: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
   gudang: 'M3 21V9l9-6 9 6v12zM7 21v-9h10v9M7 16h10', dokumen: 'M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h8',
   hitung: 'M5 3h14v18H5zM8 6h8v4H8zM8 14h1M12 14h1M16 14h0M8 18h1M12 18h1M16 18h0', link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  tabel: 'M3 4h18v16H3zM3 9h18M3 14.500h18M9 9v11', plus: 'M12 5v14M5 12h14', pensil: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', sampah: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', unduh: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   rumah: 'M4 21V10l8-7 8 7v11h-6v-6h-4v6z', orang: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0z',
   gembok: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', keluar: 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9', lipat: 'M14 6l-6 6 6 6M20 6v12', menu: 'M4 7h16M4 12h16M4 17h16',
 };
@@ -15,7 +16,9 @@ isiTombol('bsandi', 'gembok', 'Ganti password'); isiTombol('bkeluar', 'keluar', 
 const WIT = { timeZone: 'Asia/Jayapura' };
 let saya = null, setup = false, bingkai = {}, akun = [], sunting = null;
 const adm = () => saya?.peran === 'admin';
-const boleh = () => FITUR.filter(f => !f.khusus || f.khusus === saya.peran);
+// Fitur bawaan dari fitur.js, ditambah menu yang dibuat admin lewat website.
+let menuku = [];
+const boleh = () => [...FITUR.filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: m.tipe === 'tabel' ? 'tabel' : 'dokumen' }))];
 
 const kelompok = () => KATEGORI.map(g => [g, boleh().filter(f => f.kategori === g.id)]).filter(x => x[1].length);
 const kartu = f => { const c = el('a', '', 'kartu'), i = el('i'), t = el('div'); c.href = '#' + f.id; i.append(ik(f.ikon)); t.append(el('h3', f.nama), el('p', f.ket)); c.append(i, t); return c; };
@@ -26,8 +29,9 @@ function layarMasuk(pesan = '') {
   for (const f of Object.values(bingkai)) f.remove(); bingkai = {}; akun = []; $('takun').textContent = '';
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   $('gambar1').append(document.querySelector('.gambar')); $('kerangka').hidden = true; $('masuk').hidden = false;
-  $('emasuk').textContent = pesan; $('msandi').value = ''; $('idemo').hidden = !DEMO; $('mid').focus();
-  if (!DEMO) api('status').then(s => modeSetup(s.setup), e => { $('emasuk').textContent = e.message; });
+  $('emasuk').textContent = pesan; $('msandi').value = ''; $('mid').focus();
+  menuku = []; bersihKonten();
+  api('status').then(s => modeSetup(s.setup), e => { $('emasuk').textContent = e.message; });
 }
 function modeSetup(v) {
   setup = v; $('lkode').hidden = $('lnama').hidden = !v; $('kode').required = $('mnama').required = v; $('bantu').hidden = v;
@@ -48,12 +52,19 @@ $('fmasuk').onsubmit = e => {
     const username = rapiId($('mid').value), sandi = $('msandi').value; let r;
     if (setup) { cekId(username); cekSandi(sandi); r = await api('setupAdmin', { kode: $('kode').value.trim(), nama: $('mnama').value.trim(), username, kunci: await kunci(username, sandi) }); }
     else r = await api('masuk', { username, kunci: await kunci(username, sandi) });
-    SESI.tulis(r); $('msandi').value = $('kode').value = ''; $('bmasuk').textContent = 'Masuk'; modeSetup(false); layarUtama(r.akun);
+    SESI.tulis(r); $('msandi').value = $('kode').value = ''; $('bmasuk').textContent = 'Masuk'; modeSetup(false); layarUtama(r.akun); muatAwal();
   });
 };
 $('bkeluar').onclick = () => { api('keluar').catch(() => {}); layarMasuk(); };
 
 // ---- kerangka dan menu samping
+async function muatAwal() {
+  try {
+    const r = await api('awal'); if (!saya) return;
+    SESI.tulis({ ...SESI.baca(), akun: r.akun, menu: r.menu }); terimaPost(r.post);
+    if (JSON.stringify([saya, menuku]) !== JSON.stringify([r.akun, r.menu])) { menuku = r.menu; layarUtama(r.akun); }
+  } catch (e) { if (e.kode === 'SESI') layarMasuk(e.message); else { $('kabar').textContent = ''; $('epost').textContent = e.message; } }
+}
 function layarUtama(a) {
   saya = a; jam(); $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
   const m = $('menu'); m.textContent = '';
@@ -61,15 +72,14 @@ function layarUtama(a) {
   tambah('beranda', 'rumah', 'Beranda');
   for (const [g, daftar] of kelompok()) { m.append(el('p', g.nama)); daftar.forEach(f => tambah(f.id, f.ikon, f.nama)); }
   if (adm()) { m.append(el('p', 'Admin')); tambah('akun', 'orang', 'Kelola akun'); }
-  const d = $('daftar'); d.textContent = '';
-  for (const [g, daftar] of kelompok()) { const k = el('div', '', 'kisi'); k.append(...daftar.map(kartu)); d.append(el('h2', g.nama), k); }
-  gambarTab();
+  gambarTab(); gambarPost();
   rute();
 }
 function rute() {
   if (!saya) return;
   let h = location.hash.slice(1) || 'beranda'; const f = boleh().find(f => f.id === h);
-  if (!f && !(h === 'akun' && adm())) h = 'beranda';
+  const post = /^post-/.test(h), tulis = h === 'tulis' && saya.posting;
+  if (!f && !post && !tulis && !(h === 'akun' && adm())) h = 'beranda';
   $('kerangka').classList.remove('terbuka'); tutupLaci();
   for (const a of $('menu').querySelectorAll('a')) a.hash === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   document.title = (f ? f.nama : h === 'akun' ? 'Kelola akun' : 'Beranda') + ' | Acid Plant Official';
@@ -77,19 +87,20 @@ function rute() {
   // Di beranda, tab berada di laut bawah gambar. Di halaman alat, tab pindah ke bar atas.
   const rumah = h === 'beranda'; $('kerangka').classList.toggle('rumah', rumah);
   if (rumah) { $('laut').append($('tab')); $('bawah').append($('laci')); } else { $('bar').append($('tab')); $('kerangka').append($('laci')); }
-  $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun';
+  $('kerangka').classList.toggle('alat', !!f && !f.menu);
+  $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu;
   // Alat tetap terbuka di belakang layar, jadi isiannya tidak hilang saat pindah menu.
-  if (f && !bingkai[h]) { const i = bingkai[h] = el('iframe'); i.src = f.url; i.title = f.nama; $('ruang').append(i); }
+  if (f && !f.menu && !bingkai[h]) { const i = bingkai[h] = el('iframe'); i.src = f.url; i.title = f.nama; $('ruang').append(i); }
   for (const id in bingkai) bingkai[id].hidden = id !== h;
   $('ruang').scrollTop = 0;
-  if (h === 'akun') muatAkun();
+  if (h === 'akun') muatAkun(); else if (post) bukaPost(h.slice(5)); else if (tulis) siapTulis(); else if (f?.menu) bukaMenu(f.menu);
 }
 addEventListener('hashchange', rute);
 
 // ---- tab kategori di atas dan panel yang meluncur turun
 let laci = null;
 function gambarTab() {
-  laci = null; $('laci').classList.remove('buka');
+  laci = null; $('laci').classList.remove('buka'); $('panel').style.height = '0px';
   $('tab').replaceChildren(...KATEGORI.map(g => {
     const b = el('button', g.nama); b.dataset.id = g.id; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'panel');
     b.onclick = () => laci === g.id ? tutupLaci() : bukaLaci(g, b); return b;
@@ -100,17 +111,19 @@ function bukaLaci(g, b) {
   for (const x of $('tab').children) x.setAttribute('aria-expanded', x === b);
   const t = el('div', '', 'judulp'), k = el('div', '', 'kisi'), daftar = boleh().filter(f => f.kategori === g.id);
   t.append(el('h2', g.nama), el('p', g.ket));
-  if (daftar.length) k.append(...daftar.map(kartu)); else k.append(el('p', 'Belum ada fitur di kategori ini.', 'kosong'));
+  k.append(...daftar.map(kartu));
+  if (adm()) { const b = el('button', '', 'kartu baru'), i = el('i'); i.append(ik('plus')); b.append(i, el('h3', 'Tambah menu')); b.onclick = () => aturMenu(null, g.id); k.append(b); }
+  else if (!daftar.length) k.append(el('p', 'Belum ada menu di kategori ini.', 'kosong'));
   [...k.children].forEach((x, i) => x.style.setProperty('--i', i));
   const isi = el('div', '', 'isip'); isi.append(t, k); $('ipanel').replaceChildren(isi);
-  $('laci').classList.add('buka'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  // Jika panel terpotong di bawah layar, gulir sampai terlihat.
-  setTimeout(() => { if (laci === g.id) $('panel').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, 380);
+  $('laci').classList.add('buka'); $('panel').style.height = isi.offsetHeight + 'px';
+  $('tab').scrollTo({ left: b.offsetLeft - 60, behavior: 'smooth' });
 }
 function tutupLaci() {
-  laci = null; $('laci').classList.remove('buka');
+  laci = null; $('laci').classList.remove('buka'); $('panel').style.height = '0px';
   for (const x of $('tab').children) x.setAttribute('aria-expanded', 'false');
 }
+new ResizeObserver(() => { const x = $('ipanel').firstChild; if (laci && x) $('panel').style.height = x.offsetHeight + 'px'; }).observe($('ipanel'));
 $('lapis').onclick = tutupLaci;
 $('panel').onclick = e => { if (e.target.closest('a')) tutupLaci(); };
 const kecil = v => { $('kerangka').classList.toggle('kecil', v); isiTombol('lipat', 'lipat', v ? 'Lebarkan menu' : 'Kecilkan menu'); };
@@ -147,7 +160,7 @@ const acak = () => { const h = 'abcdefghjkmnpqrstuvwxyz23456789', out = []; whil
 function bukaAkun(a) {
   sunting = a; $('jakun').textContent = a ? 'Ubah akun' : 'Buat akun'; $('anama').value = a?.nama || ''; $('aid').value = a?.username || ''; $('aid').readOnly = !!a;
   $('asandi').value = a ? '' : acak(); $('asandi').required = !a; $('lsandi').textContent = a ? 'Password baru, kosongkan jika tidak diganti' : 'Password, minimal 8 karakter';
-  $('aperan').value = a?.peran || 'pengguna'; $('aaktif').checked = a ? a.aktif : true; $('esimpan').textContent = ''; $('dakun').showModal();
+  $('aperan').value = a?.peran || 'pengguna'; $('aaktif').checked = a ? a.aktif : true; $('aposting').checked = !!a?.posting; $('ahapus').hidden = !a || a.username === saya.username; $('esimpan').textContent = ''; $('dakun').showModal();
 }
 $('bbaru').onclick = () => bukaAkun(null); $('acak').onclick = () => { $('asandi').value = acak(); };
 document.querySelectorAll('[data-tutup]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
@@ -155,12 +168,17 @@ $('fakun').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'esimpan', async () => {
     const username = rapiId($('aid').value), sandi = $('asandi').value; cekId(username); if (!sunting || sandi) cekSandi(sandi);
-    await api('akunSimpan', { baru: !sunting, username, nama: $('anama').value.trim(), peran: $('aperan').value, aktif: $('aaktif').checked, kunci: sandi ? await kunci(username, sandi) : '' });
+    await api('akunSimpan', { baru: !sunting, username, nama: $('anama').value.trim(), peran: $('aperan').value, aktif: $('aaktif').checked, posting: $('aposting').checked, kunci: sandi ? await kunci(username, sandi) : '' });
     $('dakun').close(); $('asandi').value = '';
     if (sandi && username === saya.username) return layarMasuk('Password diganti. Silakan masuk lagi.');
     if (sandi) { $('serah').textContent = `Acid Plant Official\n${location.origin + location.pathname}\nID: ${username}\nPassword: ${sandi}`; $('salin').textContent = 'Salin'; $('dserah').showModal(); }
     await muatAkun();
   });
+};
+$('ahapus').onclick = async () => {
+  const a = sunting;
+  if (!await yakin('Hapus akun ' + a.nama + '?', 'Akun ini langsung tidak bisa login lagi. Dokumen dan postingan yang pernah diunggahnya tetap ada.')) return;
+  proses($('fakun'), 'esimpan', async () => { await api('akunHapus', { username: a.username }); $('dakun').close(); kabari('Akun ' + a.nama + ' dihapus.'); await muatAkun(); });
 };
 $('dserah').onclose = () => { $('serah').textContent = ''; };
 $('salin').onclick = async () => { try { await navigator.clipboard.writeText($('serah').textContent); $('salin').textContent = 'Tersalin'; } catch { getSelection().selectAllChildren($('serah')); } };
@@ -176,10 +194,11 @@ $('fsandi').onsubmit = e => {
   });
 };
 
-// ---- mulai
-const s0 = SESI.baca();
-if (s0?.token && s0.akun) {
-  layarUtama(s0.akun);
-  api('saya').then(a => { SESI.tulis({ ...SESI.baca(), akun: a }); if (JSON.stringify(a) !== JSON.stringify(s0.akun)) layarUtama(a); }, e => { if (e.kode === 'SESI') layarMasuk(e.message); });
-} else layarMasuk();
-jam();
+// ---- mulai, dipanggil setelah konten.js termuat
+function mulai() {
+  const s0 = SESI.baca();
+  if (s0?.token && s0.akun) {
+    menuku = s0.menu || []; layarUtama(s0.akun); muatAwal();
+  } else layarMasuk();
+  jam();
+}
