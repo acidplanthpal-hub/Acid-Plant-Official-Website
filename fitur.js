@@ -3,8 +3,7 @@ const KATEGORI = [
   { id: 'alat', nama: 'Tools', ket: 'Alat bantu harian yang bisa dipakai semua orang.' },
   { id: 'management', nama: 'Management', ket: 'Karyawan, cuti, jadwal shift, dan absensi.' },
   { id: 'safety', nama: 'Safety', ket: 'APD, inspeksi, dan laporan kondisi tidak aman.' },
-  { id: 'operasional', nama: 'Operation', ket: 'Laporan shift, logsheet, produksi, dan perawatan alat.' },
-  { id: 'gudang', nama: 'Inventory', ket: 'Bahan kimia, ATK, dan perlengkapan.' },
+  { id: 'operasional', nama: 'Operation', ket: 'PPE, ATK, bahan kimia, laporan shift, dan perawatan alat.' },
   { id: 'dokumen', nama: 'Document', ket: 'SOP, formulir, MSDS, dan pengumuman.' },
 ];
 
