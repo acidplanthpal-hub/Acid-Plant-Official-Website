@@ -87,7 +87,7 @@ function kartuPost(p, i, kelas = 'pos') {
   const a = el('a', '', kelas), g = el('figure'), t = el('div'); a.href = '#post-' + p.id; a.style.setProperty('--i', i % 9);
   if (p.sampul.startsWith('data:image/jpeg')) { const m = el('img'); m.src = p.sampul; m.alt = ''; m.draggable = false; g.append(m); } else g.append(el('b', p.topik || 'Acid Plant Official'));
   if (p.topik) t.append(el('span', p.topik, 'topik'));
-  t.append(el('h3', p.judul), el('p', p.ringkas), el('small', p.oleh + ', ' + tgl(p.dibuat))); a.append(g, t); return a;
+  t.append(el('h3', p.judul), el('p', p.ringkas.replace(/^\[([^\]]*)(\]\(.*)?$/, '$1')), el('small', p.oleh + ', ' + tgl(p.dibuat))); a.append(g, t); return a;
 }
 
 // ---- postingan utama: bergeser sendiri, bisa juga digeser dengan jari, tombol, atau tombol panah
@@ -131,6 +131,31 @@ setInterval(() => {
   if (Date.now() - terakhir >= GANTI) { terakhir = Date.now(); langkah(1); }
 }, 250);
 $('lagi').onclick = async e => { e.target.disabled = true; try { const r = await api('postDaftar', { mulai: pos.length }), ada = new Set(pos.map(p => p.id)); pos.push(...r.daftar.filter(p => !ada.has(p.id))); total = r.total; gambarPost(); } catch (x) { gagalApi(x, 'epost'); } e.target.disabled = false; };
+// ---- link di postingan
+// Tombol link disimpan sebagai paragraf berisi [tulisan](alamat), jadi Kode.gs tidak perlu tahu soal link.
+const TOMBOL_LINK = /^\[([^\]]+)\]\((https?:\/\/\S+)\)$/;
+const LINK_RAHASIA = /script\.google\.com\/\S*[?&](k|key|tiket)=|alat\/lms\/\S*#/i;
+function rapiLink(v) {
+  v = String(v || '').trim(); if (!v) throw new Galat('Alamat link belum diisi.');
+  if (LINK_RAHASIA.test(v)) throw new Galat('Link ini berisi kunci sistem, jadi tidak boleh ada di postingan. Arahkan pembaca ke menunya saja.');
+  let u; try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(v) && !/^[^/:]+\.[^/:]+:\d/.test(v) ? v : 'https://' + v); } catch { u = null; }
+  if (!u || !/^https?:$/.test(u.protocol) || !u.hostname.includes('.') || /\s/.test(v)) throw new Galat('Alamat link tidak sesuai. Contoh: https://forms.gle/abc123');
+  return u.href;
+}
+function buatLink(u, teks, kelas) { const a = el('a', teks, kelas); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = u; return a; }
+/** Alamat yang ditulis di dalam paragraf (https://… atau www.…) menjadi link yang bisa diklik. */
+function paragrafPost(v) {
+  const t = TOMBOL_LINK.exec(v.trim()), p = el('p', '', t ? 'tmblink' : 'teksp');
+  if (t) { p.append(buatLink(t[2], t[1], 'tb utama'), el('small', new URL(t[2]).hostname.replace(/^www\./, ''))); return p; }
+  let akhir = 0;
+  for (const m of v.matchAll(/(?:https?:\/\/|www\.)[^\s<>"]+/gi)) {
+    let x = m[0].replace(/[.,;:!?'\]}]+$/, ''); while (x.endsWith(')') && x.split(')').length > x.split('(').length) x = x.slice(0, -1).replace(/[.,;:!?]+$/, '');
+    let u; try { u = rapiLink(x); } catch { continue; }
+    const pendek = x.replace(/^https?:\/\//i, '');
+    p.append(v.slice(akhir, m.index), buatLink(u, pendek.length > 60 ? pendek.slice(0, 57) + '…' : pendek, 'tautan')); akhir = m.index + x.length;
+  }
+  p.append(v.slice(akhir)); return p;
+}
 async function bukaPost(id) {
   const w = $('h-baca'), k = pos?.find(p => p.id === id), kembali = () => { const a = el('a', 'Kembali ke Beranda', 'tb'); a.href = '#beranda'; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; return a; };
   const kepala = p => { const h = el('div', '', 'kep'), b = el('div', '', 'baris'); h.append(kembali(), b); if (p.milik) b.append(tombolIkon('pensil', 'Ubah postingan', () => mulaiTulis(p))); if (p.hapus) b.append(tombolIkon('sampah', 'Hapus postingan', () => hapusPost(p))); return [h, el('span', p.topik, 'topik'), el('h1', p.judul), el('p', p.oleh + ', ' + tgl(p.dibuat) + (p.diubah ? ' (diperbarui ' + tgl(p.diubah) + ')' : ''), 'info')]; };
@@ -139,7 +164,7 @@ async function bukaPost(id) {
   if (location.hash !== '#post-' + id) return;
   document.title = p.judul + ' | Acid Plant Official'; let pertama = true;
   w.replaceChildren(...kepala(p), ...p.blok.map(b => {
-    if (b.t === 'h') return el('h2', b.v); if (b.t === 'p') return el('p', b.v, 'teksp');
+    if (b.t === 'h') return el('h2', b.v); if (b.t === 'p') return paragrafPost(b.v);
     const f = el('figure'), i = el('img'); i.alt = b.v || ''; if (pertama && k?.sampul) { i.src = k.sampul; i.className = 'samar'; } pertama = false;
     ambilBerkas(b.id).then(x => { i.src = x.url; i.className = ''; }, () => { i.className = ''; f.append(el('figcaption', 'Foto tidak bisa dimuat.')); });
     f.append(i); if (b.v) f.append(el('figcaption', b.v)); return f;
@@ -155,7 +180,7 @@ let naskah = null; // { id, blok: [{ t, v, id, blob, url }] }
 const tinggi = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 $('bpost').onclick = () => { if (naskah?.id) naskah = null; location.hash = 'tulis'; };
 async function mulaiTulis(p) {
-  naskah = { id: p.id, blok: p.blok.map(b => ({ ...b })) }; $('tjudul').value = p.judul; $('ttopik').value = p.topik; naskah.siap = true;
+  naskah = { id: p.id, blok: p.blok.map(b => { const t = b.t === 'p' && TOMBOL_LINK.exec(b.v.trim()); return t ? { t: 'l', v: t[1], u: t[2] } : { ...b }; }) }; $('tjudul').value = p.judul; $('ttopik').value = p.topik; naskah.siap = true;
   location.hash = 'tulis';
   for (const b of naskah.blok) if (b.t === 'f') ambilBerkas(b.id).then(f => { b.url = f.url; if (b.img) b.img.src = f.url; }, () => {});
 }
@@ -169,6 +194,11 @@ function gambarBlok(fokus) {
   $('tblok').replaceChildren(...B.map((b, i) => {
     const w = el('div', '', 'blok ' + b.t), n = el('nav'), geser = j => { B.splice(i, 1); B.splice(j, 0, b); gambarBlok(); };
     if (b.t === 'f') { const f = el('figure'), c = el('input'); b.img = el('img'); b.img.alt = ''; if (b.url) b.img.src = b.url; c.value = b.v || ''; c.maxLength = 200; c.placeholder = 'Keterangan foto'; c.setAttribute('aria-label', 'Keterangan foto'); c.oninput = () => { b.v = c.value; }; f.append(b.img, c); w.append(f); }
+    else if (b.t === 'l') {
+      const f = (label, contoh, k, tipe, maks) => { const l = el('label', label), c = el('input'); c.type = 'text'; c.inputMode = tipe; c.maxLength = maks; c.placeholder = contoh; c.value = b[k] || ''; c.oninput = () => { b[k] = c.value; }; l.append(c); return [l, c]; };
+      const [l1, c1] = f('Tulisan di tombol', 'Misalnya Isi formulir', 'v', 'text', 80), [l2] = f('Alamat link', 'https://', 'u', 'url', 2000);
+      const g = el('div', '', 'isilink'); g.append(l1, l2); w.append(g); if (fokus === i) requestAnimationFrame(() => c1.focus());
+    }
     else { const t = el('textarea'); t.rows = 1; t.value = b.v; t.maxLength = b.t === 'h' ? 200 : 8000; t.placeholder = b.t === 'h' ? 'Subjudul' : 'Tulis penjelasannya di sini'; t.setAttribute('aria-label', t.placeholder); t.oninput = () => { b.v = t.value; tinggi(t); }; w.append(t); requestAnimationFrame(() => { tinggi(t); if (fokus === i) t.focus(); }); }
     const k = (teks, nama, fn, mati) => { const x = el('button', teks); x.type = 'button'; x.title = nama; x.setAttribute('aria-label', nama); x.disabled = mati; x.hidden = mati; x.onclick = fn; n.append(x); };
     k('↑', 'Pindah ke atas', () => geser(i - 1), i === 0); k('↓', 'Pindah ke bawah', () => geser(i + 1), i === B.length - 1); k('✕', 'Hapus bagian ini', () => { B.splice(i, 1); gambarBlok(); }, false);
@@ -184,7 +214,7 @@ $('tfoto').onchange = async e => {
   gambarBlok();
 };
 $('tbatal').onclick = async () => {
-  const isi = $('tjudul').value.trim() || naskah.blok.some(b => b.v || b.t === 'f'), id = naskah.id;
+  const isi = $('tjudul').value.trim() || naskah.blok.some(b => b.v || b.u || b.t === 'f'), id = naskah.id;
   if (isi && !await yakin(id ? 'Batalkan perubahan?' : 'Buang tulisan ini?', 'Yang belum disimpan akan hilang.', id ? 'Batalkan' : 'Buang')) return;
   naskah = null; location.hash = id ? 'post-' + id : 'beranda';
 };
@@ -192,11 +222,16 @@ $('h-tulis').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'etulis', async () => {
     const n = naskah, foto = n.blok.filter(b => b.t === 'f'); let i = 0;
-    if (!n.blok.some(b => b.t === 'f' || b.v.trim())) throw new Galat('Tulis isinya dulu.');
+    const kirim = n.blok.filter(b => b.t !== 'l' || b.v.trim() || (b.u || '').trim()).map(b => {
+      if (b.t === 'l') return { t: 'p', v: '[' + (b.v.trim().replace(/\[/g, '(').replace(/\]/g, ')').replace(/\s+/g, ' ') || 'Buka link') + '](' + rapiLink(b.u) + ')' };
+      if (b.t !== 'f' && LINK_RAHASIA.test(b.v)) throw new Galat('Ada link sistem yang berisi kunci di tulisan ini. Hapus dulu, lalu arahkan pembaca ke menunya saja.');
+      return b;
+    });
+    if (!kirim.some(b => b.t === 'f' || b.v.trim())) throw new Galat('Tulis isinya dulu.');
     for (const b of foto) { i++; if (!b.id) { $('tkirim').textContent = `Mengunggah foto ${i} dari ${foto.length}…`; b.id = await unggah(b.blob, b.nama, 'post'); } }
     $('tkirim').textContent = 'Memproses…';
     const awal = foto[0] && (foto[0].url || (await ambilBerkas(foto[0].id)).url);
-    const r = await api('postSimpan', { id: n.id, judul: $('tjudul').value, topik: $('ttopik').value, blok: n.blok.map(b => ({ t: b.t, v: b.v, id: b.id })), sampul: awal ? await buatSampul(awal) : '' });
+    const r = await api('postSimpan', { id: n.id, judul: $('tjudul').value, topik: $('ttopik').value, blok: kirim.map(b => ({ t: b.t, v: b.v, id: b.id })), sampul: awal ? await buatSampul(awal) : '' });
     naskah = null; terimaPost(r.post); location.hash = 'post-' + r.id; kabari(n.id ? 'Perubahan disimpan.' : 'Postingan terbit.');
   }).finally(() => { if (naskah) $('tkirim').textContent = naskah.id ? 'Simpan perubahan' : 'Terbitkan'; });
 };

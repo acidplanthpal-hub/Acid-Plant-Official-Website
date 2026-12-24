@@ -149,3 +149,6 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}#dlihat{width:min(1100px,cal
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 #asistem{border:1px solid var(--line);border-radius:6px;padding:8px 14px 14px;margin:14px 0 0}#asistem legend{font-weight:600;padding:0 6px}#asistem label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:center;margin-top:8px}#asistem select{margin:0}#asistem p{margin:4px 0 0}@media(max-width:520px){#asistem label{grid-template-columns:1fr;gap:4px}}
+.tautan{color:light-dark(#0b6b5e,#83d9c5);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.tautan:hover{text-decoration-thickness:2px}
+.tmblink{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 18px}.tmblink a{display:inline-flex;align-items:center;gap:10px;padding-block:10px;text-decoration:none;overflow-wrap:anywhere}.tmblink a::after{content:"↗"}.tmblink small{color:var(--mut);font-size:15px}
+.isilink{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}.isilink label{margin:0}@media(max-width:600px){.isilink{grid-template-columns:1fr}}
