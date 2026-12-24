@@ -50,7 +50,7 @@ input,select{width:100%;min-height:48px;padding:0 14px;font:inherit;font-weight:
 #samping a[aria-current]{background:var(--sulfur);color:#00352d;font-weight:600}
 #samping svg{flex:none;width:20px;height:20px}
 svg.ik{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-#samping span,#menu p{transition:opacity .22s}.merek{transition:color .22s}.kecil #samping span,.kecil #menu p{opacity:0}.kecil .merek{color:transparent}#lipat svg{transition:transform .32s}.kecil #lipat svg{transform:scaleX(-1)}
+#menu span{flex:none;width:138px;white-space:normal;line-height:1.25}#samping span,#menu p{transition:opacity .22s}.merek{transition:color .22s}.kecil #samping span,.kecil #menu p{opacity:0}.kecil .merek{color:transparent}#lipat svg{transition:transform .32s}.kecil #lipat svg{transform:scaleX(-1)}
 #bar{grid-area:1/2;display:flex;align-items:center;gap:14px;min-height:52px;padding:0 clamp(8px,2vw,28px);background:var(--laut);color:#fff;position:relative;z-index:3}
 #bar b{display:none;font-family:Archivo,sans-serif;font-size:18px}#buka{border-color:#ffffff70}
 #tab{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}

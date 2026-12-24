@@ -232,13 +232,15 @@ function barisLink(n = '', u = '') {
 }
 $('ntambahlink').onclick = () => { barisLink(); $('ntautan').lastChild.firstChild.focus(); };
 const daftarLink = () => [...$('ntautan').children].map(b => { const [n, u] = b.querySelectorAll('input'); return { n: n.value.trim(), u: u.value.trim() }; }).filter(x => x.u);
+/** Link LMS (…/exec?tampilan=lms&k=…) dibuka dengan halaman alat/lms di website ini. Link lain dibuka apa adanya. */
+const alamatSistem = u => /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=lms&/.test(u) ? 'alat/lms/index.html?v=1#' + encodeURIComponent(u) : u;
 /** Menampilkan sistem lain (web app Google) di dalam halaman, satu tombol per link. Alamatnya baru diminta saat menunya dibuka. */
 async function bukaSistem(m) {
   const w = bingkai[m.id] = el('div', '', 'sistem'), b = el('div', '', 'kepsis'), pilih = el('div', '', 'pilih'), aksi = el('div', '', 'baris'), isi = el('div', '', 'wadah'), ket = el('p', 'Membuka sistem…', 'info');
   b.append(el('h2', m.nama), pilih, aksi); isi.append(ket); w.append(b, isi); $('ruang').append(w);
   if (adm()) aksi.append(tombolIkon('pensil', 'Atur menu', () => aturMenu(menuku.find(x => x.id === m.id) || m)));
   try {
-    const { tautan } = await api('sistemBuka', { id: m.id }); if (!w.isConnected) return;
+    const { tautan } = await api('sistemBuka', { id: m.id }); if (!w.isConnected) return; tautan.forEach(t => { t.u = alamatSistem(t.u); });
     const layar = {}, baru = el('a', '', 'tb ikn'); let kini = 0;
     const tampil = i => {
       kini = i; baru.href = tautan[i].u;
@@ -248,7 +250,7 @@ async function bukaSistem(m) {
     };
     tautan.forEach((t, i) => { const x = el('button', t.n); x.type = 'button'; x.onclick = () => tampil(i); pilih.append(x); }); pilih.hidden = tautan.length < 2;
     baru.target = '_blank'; baru.rel = 'noopener noreferrer'; baru.title = 'Buka di tab baru'; baru.setAttribute('aria-label', baru.title); baru.append(ik('link'));
-    aksi.prepend(tombolIkon('ulang', 'Muat ulang', () => { layar[kini].src = tautan[kini].u; }), baru);
+    aksi.prepend(tombolIkon('ulang', 'Muat ulang', () => { const u = tautan[kini].u; if (u.startsWith('alat/')) layar[kini].contentWindow.location.reload(); else layar[kini].src = u; }), baru);
     if (isi.requestFullscreen) aksi.prepend(tombolIkon('penuh', 'Layar penuh', () => isi.requestFullscreen().catch(() => {})));
     tampil(0);
   } catch (e) { if (e.kode === 'SESI') return layarMasuk(e.message); ket.textContent = e.message; ket.className = 'salah'; }
