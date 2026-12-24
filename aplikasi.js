@@ -173,15 +173,26 @@ const acak = () => { const h = 'abcdefghjkmnpqrstuvwxyz23456789', out = []; whil
 function bukaAkun(a) {
   sunting = a; $('jakun').textContent = a ? 'Ubah akun' : 'Buat akun'; $('anama').value = a?.nama || ''; $('aid').value = a?.username || ''; $('aid').readOnly = !!a;
   $('asandi').value = a ? '' : acak(); $('asandi').required = !a; $('lsandi').textContent = a ? 'Password baru, kosongkan jika tidak diganti' : 'Password, minimal 8 karakter';
-  $('aperan').value = a?.peran || 'pengguna'; $('aaktif').checked = a ? a.aktif : true; $('aposting').checked = !!a?.posting; $('ainput').checked = !!a?.input; $('ahapus').hidden = !a || a.username === saya.username; $('esimpan').textContent = ''; $('dakun').showModal();
+  $('aperan').value = a?.peran || 'pengguna'; $('aaktif').checked = a ? a.aktif : true; $('aposting').checked = !!a?.posting; aksesAkun(a); $('ahapus').hidden = !a || a.username === saya.username; $('esimpan').textContent = ''; $('dakun').showModal();
 }
+/** Satu pilihan akses untuk tiap menu jenis Sistem. Admin selalu bisa semuanya. */
+function aksesAkun(a) {
+  const w = $('iasistem'), adm = $('aperan').value === 'admin', s = menuku.filter(m => m.tipe === 'sistem'); w.textContent = '';
+  if (adm || !s.length) { w.append(el('p', adm ? 'Admin bisa membuka dan mengisi semua sistem.' : 'Belum ada menu jenis Sistem.', 'info')); return; }
+  for (const m of s) {
+    const l = el('label'), p = el('select'); p.dataset.menu = m.id;
+    [['', 'Ikuti menu: ' + (m.lihat === 'admin' ? 'tidak bisa buka' : 'lihat saja')], ['tidak', 'Tidak bisa buka'], ['lihat', 'Lihat saja'], ['isi', m.adaKunci ? 'Lihat dan isi' : 'Lihat dan isi (kunci input menu belum diisi)']].forEach(([v, t]) => p.add(new Option(t, v)));
+    p.options[3].disabled = !m.adaKunci; p.value = a?.akses?.[m.id] || ''; l.append(el('span', m.nama), p); w.append(l);
+  }
+}
+$('aperan').onchange = () => aksesAkun(sunting);
 $('bbaru').onclick = () => bukaAkun(null); $('acak').onclick = () => { $('asandi').value = acak(); };
 document.querySelectorAll('[data-tutup]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 $('fakun').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'esimpan', async () => {
     const username = rapiId($('aid').value), sandi = $('asandi').value; cekId(username); if (!sunting || sandi) cekSandi(sandi);
-    await api('akunSimpan', { baru: !sunting, username, nama: $('anama').value.trim(), peran: $('aperan').value, aktif: $('aaktif').checked, posting: $('aposting').checked, input: $('ainput').checked, kunci: sandi ? await kunci(username, sandi) : '' });
+    await api('akunSimpan', { baru: !sunting, username, nama: $('anama').value.trim(), peran: $('aperan').value, aktif: $('aaktif').checked, posting: $('aposting').checked, input: !!sunting?.input, akses: $('aperan').value === 'admin' ? sunting?.akses || {} : Object.fromEntries([...$('iasistem').querySelectorAll('select')].filter(x => x.value).map(x => [x.dataset.menu, x.value])), kunci: sandi ? await kunci(username, sandi) : '' });
     $('dakun').close(); $('asandi').value = '';
     if (sandi && username === saya.username) return layarMasuk('Password diganti. Silakan masuk lagi.');
     if (sandi) { $('serah').textContent = `Acid Plant Official\n${location.origin + location.pathname}\nID: ${username}\nPassword: ${sandi}`; $('salin').textContent = 'Salin'; $('dserah').showModal(); }

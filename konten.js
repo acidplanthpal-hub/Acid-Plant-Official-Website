@@ -224,7 +224,7 @@ $('ntipe').onchange = e => {
   if (s && !$('ntautan').children.length) { barisLink('Dashboard'); barisLink('Monitor'); }
   $('nlihat').onchange();
 };
-$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'sistem' && $('nlihat').value === 'semua' ? 'Semua akun bisa melihat isinya. Yang bisa mengisi hanya akun dengan izin input.' : ''; };
+$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value !== 'sistem' ? '' : $('nlihat').value === 'semua' ? 'Semua akun yang login bisa melihat. Akses tiap akun bisa diubah di Kelola akun.' : 'Akun tertentu tetap bisa diberi akses di Kelola akun.'; };
 function barisLink(n = '', u = '') {
   const w = $('ntautan'), b = el('div', '', 'blink'), a = el('input'), c = el('input'); if (w.children.length >= 6) return;
   a.value = n; a.maxLength = 30; a.placeholder = 'Nama tombol'; a.setAttribute('aria-label', 'Nama tombol'); c.value = u; c.type = 'url'; c.spellcheck = false; c.placeholder = 'https://script.google.com/…/exec?k=…'; c.setAttribute('aria-label', 'Link untuk tombol ini'); a.autocomplete = c.autocomplete = 'off';
@@ -233,7 +233,7 @@ function barisLink(n = '', u = '') {
 $('ntambahlink').onclick = () => { barisLink(); $('ntautan').lastChild.firstChild.focus(); };
 const daftarLink = () => [...$('ntautan').children].map(b => { const [n, u] = b.querySelectorAll('input'); return { n: n.value.trim(), u: u.value.trim() }; }).filter(x => x.u);
 /** Link LMS (…/exec?tampilan=lms&k=…) dibuka dengan halaman alat/lms di website ini. Link lain dibuka apa adanya. */
-const alamatSistem = u => /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=lms&/.test(u) ? 'alat/lms/index.html?v=1#' + encodeURIComponent(u) : u;
+const alamatSistem = u => /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=lms&/.test(u) ? 'alat/lms/index.html?v=2#' + encodeURIComponent(u) : u;
 /** Menampilkan sistem lain (web app Google) di dalam halaman, satu tombol per link. Alamatnya baru diminta saat menunya dibuka. */
 async function bukaSistem(m) {
   const w = bingkai[m.id] = el('div', '', 'sistem'), b = el('div', '', 'kepsis'), pilih = el('div', '', 'pilih'), aksi = el('div', '', 'baris'), isi = el('div', '', 'wadah'), ket = el('p', 'Membuka sistem…', 'info');

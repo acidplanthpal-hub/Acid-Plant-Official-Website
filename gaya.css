@@ -147,3 +147,5 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}#dlihat{width:min(1100px,cal
 .hero>*{grid-area:auto}.hero .teks{order:-1}.hero #gambar2{height:190px}.rumah #bar{display:flex}.rumah #bar b{display:block}.rumah #ruang{grid-row:2}#laut{min-height:52px}#tab button{min-height:44px}.rumah #laut #kemasuk{display:none}
 #takun{display:block}#h-akun table{display:block}#h-akun thead{display:none}#h-akun tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:12px 0;border-bottom:1px solid var(--line)}#h-akun td{border:0;padding:2px 0}#h-akun td:nth-child(4){grid-column:1}#h-akun td:last-child{grid-area:1/2/4/3;align-self:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+#asistem{border:1px solid var(--line);border-radius:6px;padding:8px 14px 14px;margin:14px 0 0}#asistem legend{font-weight:600;padding:0 6px}#asistem label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:center;margin-top:8px}#asistem select{margin:0}#asistem p{margin:4px 0 0}@media(max-width:520px){#asistem label{grid-template-columns:1fr;gap:4px}}
