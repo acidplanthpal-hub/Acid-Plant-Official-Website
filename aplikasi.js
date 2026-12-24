@@ -5,7 +5,7 @@ const IKON = {
   gudang: 'M3 21V9l9-6 9 6v12zM7 21v-9h10v9M7 16h10', dokumen: 'M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h8',
   hitung: 'M5 3h14v18H5zM8 6h8v4H8zM8 14h1M12 14h1M16 14h0M8 18h1M12 18h1M16 18h0', link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   tabel: 'M3 4h18v16H3zM3 9h18M3 14.500h18M9 9v11', plus: 'M12 5v14M5 12h14', pensil: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', sampah: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', unduh: 'M12 4v11M7 11l5 5 5-5M5 20h14',
-  kiri: 'M15 5l-7 7 7 7', kanan: 'M9 5l7 7-7 7', jeda: 'M8 5v14M16 5v14', putar: 'M7 4l13 8-13 8z',
+  sistem: 'M3 4h18v12H3zM9 20h6M12 16v4M7 12v-2M11 12V8M15 12v-3', penuh: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', ulang: 'M20 11a8 8 0 1 0-2.500 6.500M20 5v6h-6', kiri: 'M15 5l-7 7 7 7', kanan: 'M9 5l7 7-7 7', jeda: 'M8 5v14M16 5v14', putar: 'M7 4l13 8-13 8z',
   rumah: 'M4 21V10l8-7 8 7v11h-6v-6h-4v6z', orang: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0z',
   gembok: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', keluar: 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9', lipat: 'M14 6l-6 6 6 6M20 6v12', menu: 'M4 7h16M4 12h16M4 17h16',
 };
@@ -21,7 +21,7 @@ let saya = TAMU, setup = false, bingkai = {}, akun = [], sunting = null;
 const adm = () => saya?.peran === 'admin';
 // Fitur bawaan dari fitur.js, ditambah menu yang dibuat admin lewat website.
 let menuku = [];
-const boleh = () => [...(saya === TAMU ? [] : FITUR).filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: m.tipe === 'tabel' ? 'tabel' : 'dokumen' }))];
+const boleh = () => [...(saya === TAMU ? [] : FITUR).filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: { tabel: 'tabel', sistem: 'sistem' }[m.tipe] || 'dokumen' }))];
 
 const kelompok = () => KATEGORI.map(g => [g, boleh().filter(f => f.kategori === g.id)]).filter(x => x[1].length);
 const kartu = f => { const c = el('a', '', 'kartu'), i = el('i'), t = el('div'); c.href = '#' + f.id; i.append(ik(f.ikon)); t.append(el('h3', f.nama), el('p', f.ket)); c.append(i, t); return c; };
@@ -98,13 +98,14 @@ function rute() {
   // Di beranda, tab berada di laut bawah gambar. Di halaman alat, tab pindah ke bar atas.
   const rumah = h === 'beranda'; $('kerangka').classList.toggle('rumah', rumah);
   if (rumah) $('laut').append($('tab'), $('kemasuk'), $('laci')); else { $('bar').append($('tab'), $('kemasuk')); $('kerangka').append($('laci')); }
-  $('kerangka').classList.toggle('alat', !!f && !f.menu);
-  $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu;
+  const sistem = f?.menu?.tipe === 'sistem'; $('kerangka').classList.toggle('alat', !!f && (!f.menu || sistem));
+  $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu || sistem;
   // Alat tetap terbuka di belakang layar, jadi isiannya tidak hilang saat pindah menu.
   if (f && !f.menu && !bingkai[h]) { const i = bingkai[h] = el('iframe'); i.src = f.url; i.title = f.nama; $('ruang').append(i); }
+  if (sistem && !bingkai[h]) bukaSistem(f.menu);
   for (const id in bingkai) bingkai[id].hidden = id !== h;
   $('ruang').scrollTop = 0;
-  if (h === 'akun') muatAkun(); else if (post) bukaPost(h.slice(5)); else if (tulis) siapTulis(); else if (f?.menu) bukaMenu(f.menu);
+  if (h === 'akun') muatAkun(); else if (post) bukaPost(h.slice(5)); else if (tulis) siapTulis(); else if (f?.menu && !sistem) bukaMenu(f.menu);
 }
 addEventListener('hashchange', rute);
 

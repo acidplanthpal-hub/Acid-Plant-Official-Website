@@ -213,20 +213,58 @@ let menuKini = null, isiKini = [], suntingMenu = null;
 function aturMenu(m, kategori) {
   suntingMenu = m; $('jmenu').textContent = m ? 'Atur menu' : 'Tambah menu'; $('nkat').replaceChildren(...KATEGORI.map(k => new Option(k.nama, k.id))); $('nkat').value = m?.kategori || kategori;
   $('nnama').value = m?.nama || ''; $('nket').value = m?.ket || ''; $('ntipe').value = m?.tipe || 'dokumen'; $('nkolom').value = m?.kolom.join(', ') || ''; $('nlihat').value = m?.lihat || 'semua'; $('ntambah').value = m?.tambah || 'semua';
-  $('nhapus').hidden = !m; $('enmenu').textContent = ''; $('ntipe').onchange(); $('dmenu').showModal();
+  $('ntautan').textContent = ''; $('nhapus').hidden = !m; $('enmenu').textContent = ''; $('fmenu').querySelector('.utama').disabled = m?.tipe === 'sistem';
+  if (m?.tipe === 'sistem') api('sistemBuka', { id: m.id }).then(r => { if (suntingMenu !== m) return; $('ntautan').textContent = ''; r.tautan.forEach(x => barisLink(x.n, x.u)); $('fmenu').querySelector('.utama').disabled = false; }, e => gagalApi(e, 'enmenu'));
+  $('ntipe').onchange(); $('dmenu').showModal();
 }
-$('ntipe').onchange = () => { const t = $('ntipe').value === 'tabel'; $('lkolom').hidden = !t; $('nkolom').required = t; };
+$('ntipe').onchange = e => {
+  const t = $('ntipe').value, s = t === 'sistem';
+  $('lkolom').hidden = t !== 'tabel'; $('nkolom').required = t === 'tabel'; $('ltautan').hidden = !s; $('ltambah').hidden = s;
+  if (e && s) $('nlihat').value = 'admin';
+  if (s && !$('ntautan').children.length) { barisLink('Dashboard'); barisLink('Monitor'); }
+  $('nlihat').onchange();
+};
+$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'sistem' && $('nlihat').value === 'semua' ? 'Semua akun akan bisa memakai semua tombol di sistem itu, termasuk mengubah datanya.' : ''; };
+function barisLink(n = '', u = '') {
+  const w = $('ntautan'), b = el('div', '', 'blink'), a = el('input'), c = el('input'); if (w.children.length >= 6) return;
+  a.value = n; a.maxLength = 30; a.placeholder = 'Nama tombol'; a.setAttribute('aria-label', 'Nama tombol'); c.value = u; c.type = 'url'; c.spellcheck = false; c.placeholder = 'https://script.google.com/…/exec?k=…'; c.setAttribute('aria-label', 'Link untuk tombol ini'); a.autocomplete = c.autocomplete = 'off';
+  b.append(a, c, tombolIkon('sampah', 'Hapus tombol ini', () => b.remove())); w.append(b); $('ntambahlink').hidden = w.children.length >= 6;
+}
+$('ntambahlink').onclick = () => { barisLink(); $('ntautan').lastChild.firstChild.focus(); };
+const daftarLink = () => [...$('ntautan').children].map(b => { const [n, u] = b.querySelectorAll('input'); return { n: n.value.trim(), u: u.value.trim() }; }).filter(x => x.u);
+/** Menampilkan sistem lain (web app Google) di dalam halaman, satu tombol per link. Alamatnya baru diminta saat menunya dibuka. */
+async function bukaSistem(m) {
+  const w = bingkai[m.id] = el('div', '', 'sistem'), b = el('div', '', 'kepsis'), pilih = el('div', '', 'pilih'), aksi = el('div', '', 'baris'), isi = el('div', '', 'wadah'), ket = el('p', 'Membuka sistem…', 'info');
+  b.append(el('h2', m.nama), pilih, aksi); isi.append(ket); w.append(b, isi); $('ruang').append(w);
+  if (adm()) aksi.append(tombolIkon('pensil', 'Atur menu', () => aturMenu(menuku.find(x => x.id === m.id) || m)));
+  try {
+    const { tautan } = await api('sistemBuka', { id: m.id }); if (!w.isConnected) return;
+    const layar = {}, baru = el('a', '', 'tb ikn'); let kini = 0;
+    const tampil = i => {
+      kini = i; baru.href = tautan[i].u;
+      if (!layar[i]) { const f = layar[i] = el('iframe'); f.title = m.nama + ', ' + tautan[i].n; f.referrerPolicy = 'no-referrer'; f.allowFullscreen = true; f.src = tautan[i].u; isi.append(f); }
+      for (const k in layar) layar[k].hidden = +k !== i;
+      [...pilih.children].forEach((x, k) => x.setAttribute('aria-pressed', k === i));
+    };
+    tautan.forEach((t, i) => { const x = el('button', t.n); x.type = 'button'; x.onclick = () => tampil(i); pilih.append(x); }); pilih.hidden = tautan.length < 2;
+    baru.target = '_blank'; baru.rel = 'noopener noreferrer'; baru.title = 'Buka di tab baru'; baru.setAttribute('aria-label', baru.title); baru.append(ik('link'));
+    aksi.prepend(tombolIkon('ulang', 'Muat ulang', () => { layar[kini].src = tautan[kini].u; }), baru);
+    if (isi.requestFullscreen) aksi.prepend(tombolIkon('penuh', 'Layar penuh', () => isi.requestFullscreen().catch(() => {})));
+    tampil(0);
+  } catch (e) { if (e.kode === 'SESI') return layarMasuk(e.message); ket.textContent = e.message; ket.className = 'salah'; }
+}
+function tutupSistem(id) { bingkai[id]?.remove(); delete bingkai[id]; }
 function terimaMenu(m) { menuku = m; SESI.tulis({ ...SESI.baca(), menu: m }); }
 $('fmenu').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'enmenu', async () => {
-    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value });
-    terimaMenu(r.menu); $('dmenu').close(); if (location.hash !== '#' + r.id) history.pushState(null, '', '#' + r.id); layarUtama(saya); kabari(suntingMenu ? 'Menu disimpan.' : 'Menu dibuat.');
+    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value, tautan: $('ntipe').value === 'sistem' ? daftarLink() : [] });
+    tutupSistem(r.id); terimaMenu(r.menu); $('dmenu').close(); if (location.hash !== '#' + r.id) history.pushState(null, '', '#' + r.id); layarUtama(saya); kabari(suntingMenu ? 'Menu disimpan.' : 'Menu dibuat.');
   });
 };
 $('nhapus').onclick = async () => {
   const m = suntingMenu; if (!await yakin('Hapus menu ' + m.nama + '?', 'Menu hanya bisa dihapus kalau sudah kosong.')) return;
-  proses($('fmenu'), 'enmenu', async () => { terimaMenu((await api('menuHapus', { id: m.id })).menu); $('dmenu').close(); history.pushState(null, '', '#beranda'); layarUtama(saya); kabari('Menu dihapus.'); });
+  proses($('fmenu'), 'enmenu', async () => { terimaMenu((await api('menuHapus', { id: m.id })).menu); tutupSistem(m.id); $('dmenu').close(); history.pushState(null, '', '#beranda'); layarUtama(saya); kabari('Menu dihapus.'); });
 };
 $('matur').onclick = () => aturMenu(menuKini);
 async function bukaMenu(m) {
