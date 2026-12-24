@@ -1,6 +1,6 @@
 // Postingan Beranda, halaman menu buatan admin, dan unggah file.
 const tgl = s => { const d = new Date(s); return isNaN(d) ? '' : new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jayapura', dateStyle: 'long' }).format(d); };
-const besar = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const besar = n => n >= 1048576 ? String(+(n / 1048576).toFixed(1)).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const TIPE = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', txt: 'text/plain', csv: 'text/plain' }; // yang bisa dibuka langsung di web
 const EKSTENSI = '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
 const ext = n => (n.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
@@ -16,20 +16,37 @@ const tombolIkon = (n, nama, fn) => { const b = el('button', '', 'tb ikn'); b.ty
 const gagalApi = (e, tempat) => { if (e.kode === 'SESI') layarMasuk(e.message); else tempat ? $(tempat).textContent = e.message : kabari(e.message); };
 
 // ---- file
+const MAKS = 500 * 1048576, KECIL = 6 * 1048576; // batas per file, dan batas file yang dikirim sekali jalan
+const ulangi = async (fn, n = 4) => { for (let i = 1; ; i++) try { return await fn(); } catch (e) { if (e.kode !== 'JARINGAN' || i >= n) throw e; await new Promise(r => setTimeout(r, i * 2000)); } };
 const simpanan = new Map(); // file yang sudah diunduh dari Drive, selama web terbuka
-function ambilBerkas(id) {
-  if (!simpanan.has(id)) simpanan.set(id, api('berkasAmbil', { id }).then(r => {
-    const b = Uint8Array.from(atob(r.isi), c => c.charCodeAt(0)), t = TIPE[ext(r.nama)] || 'application/octet-stream';
-    const blob = new Blob([b], { type: t }); return { nama: r.nama, blob, url: URL.createObjectURL(blob) };
-  }).catch(e => { simpanan.delete(id); throw e; }));
+const keByte = s => new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))]);
+async function unduhPotongan(id, maju) {
+  const r = await ulangi(() => api('berkasAmbil', { id })), isi = [keByte(r.isi)];
+  if (r.potong) { // file besar: ambil tiga potongan sekaligus
+    const awal = []; for (let m = r.potong; m < r.ukuran; m += r.potong) awal.push(m);
+    let n = 0, beres = 1; const semua = awal.length + 1; maju?.(beres / semua);
+    await Promise.all([1, 2, 3].map(async () => { while (n < awal.length) { const i = n++; isi[i + 1] = keByte((await ulangi(() => api('berkasAmbil', { id, mulai: awal[i] }))).isi); maju?.(++beres / semua); } }));
+  }
+  const blob = new Blob(isi, { type: TIPE[ext(r.nama)] || 'application/octet-stream' });
+  if (blob.size !== r.ukuran) throw new Galat('File tidak terunduh lengkap. Coba lagi.');
+  return { nama: r.nama, blob, url: URL.createObjectURL(blob) };
+}
+function ambilBerkas(id, maju) {
+  if (!simpanan.has(id)) simpanan.set(id, unduhPotongan(id, maju).catch(e => { simpanan.delete(id); throw e; }));
   return simpanan.get(id);
 }
 const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Galat('File tidak bisa dibaca.')); r.readAsDataURL(blob); });
-async function unggah(blob, nama, untuk) {
+async function unggah(blob, nama, untuk, maju) {
   if (!EKSTENSI.split(',').includes('.' + ext(nama))) throw new Galat(nama + ': jenis file ini tidak didukung.');
-  if (blob.size > 10485760) throw new Galat(nama + ': ukuran file maksimal 10 MB.');
+  if (blob.size > MAKS) throw new Galat(nama + ': ukuran file maksimal ' + besar(MAKS) + '.');
   if (!blob.size) throw new Galat(nama + ': file kosong.');
-  return (await api('berkasUnggah', { untuk, nama, isi: await base64(blob) })).id;
+  if (blob.size <= KECIL) return (await api('berkasUnggah', { untuk, nama, isi: await base64(blob) })).id;
+  const s = await ulangi(() => api('berkasMulai', { untuk, nama, ukuran: blob.size })); let m = 0;
+  for (;;) {
+    const isi = await base64(blob.slice(m, m + s.potong)), r = await ulangi(() => api('berkasPotong', { id: s.id, mulai: m, isi }));
+    if (r.selesai) { maju?.(1); return r.selesai; }
+    m = r.lanjut; maju?.(m / blob.size);
+  }
 }
 const muatGambar = url => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Galat('Gambar tidak bisa dibuka. Pakai JPG atau PNG.')); i.src = url; });
 function kanvas(i, maks) { const k = Math.min(1, maks / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); return c; }
@@ -42,7 +59,7 @@ function unduh(f) { const a = el('a'); a.href = f.url; a.download = f.nama; a.cl
 async function lihatBerkas(id, nama) {
   const t = TIPE[ext(nama)], d = $('dlihat'), isi = $('ilihat'); let f;
   $('jlihat').textContent = nama; isi.replaceChildren(el('p', 'Membuka file…')); $('blunduh').hidden = true; d.showModal();
-  try { f = await ambilBerkas(id); } catch (e) { d.close(); return gagalApi(e); }
+  try { f = await ambilBerkas(id, p => { if ($('jlihat').textContent === nama && isi.firstChild) isi.firstChild.textContent = 'Membuka file… ' + Math.round(p * 100) + '%'; }); } catch (e) { d.close(); return gagalApi(e); }
   if (!d.open || $('jlihat').textContent !== nama) return;
   $('blunduh').hidden = false; $('blunduh').onclick = () => unduh(f);
   if (!t) { isi.replaceChildren(el('p', 'File ini dibuka dengan aplikasi di perangkat, misalnya Word atau Excel. Tekan Unduh.')); return; }
@@ -56,10 +73,10 @@ $('dlihat').onclose = () => $('ilihat').replaceChildren();
 let pos = null, total = 0;
 function terimaPost(r) { pos = r.daftar; total = r.total; gambarPost(); }
 function gambarPost() {
-  $('epost').textContent = ''; $('bpost').hidden = !saya?.posting;
+  $('epost').textContent = ''; $('bpost').hidden = !saya.posting;
   const k = $('kabar'); k.textContent = '';
   if (!pos) return k.append(el('p', 'Memuat postingan…', 'info'));
-  if (!pos.length) { const h = el('div', '', 'hampa'); h.append(el('h3', 'Belum ada postingan'), el('p', saya?.posting ? 'Mulai dengan bacaan pertama, misalnya tentang HIRADC.' : 'Bacaan dan pengumuman kantor akan muncul di sini.')); k.append(h); }
+  if (!pos.length) { const h = el('div', '', 'hampa'); h.append(el('h3', 'Belum ada postingan'), el('p', saya.posting ? 'Mulai dengan bacaan pertama, misalnya tentang HIRADC.' : 'Bacaan dan pengumuman kantor akan muncul di sini.')); k.append(h); }
   pos.forEach((p, i) => {
     const a = el('a', '', 'pos'), g = el('figure'), t = el('div'); a.href = '#post-' + p.id; a.style.setProperty('--i', i % 9);
     if (p.sampul.startsWith('data:image/jpeg')) { const m = el('img'); m.src = p.sampul; m.alt = ''; g.append(m); } else g.append(el('b', p.topik || 'Acid Plant Official'));
@@ -140,6 +157,13 @@ $('h-tulis').onsubmit = e => {
 };
 
 // ---- menu buatan admin
+const AKSES = { publik: 'Semua orang', user: 'User dan admin', admin: 'Admin saja' };
+let aksesAkhir = 'user';
+async function unduhLangsung(x, b) {
+  b.disabled = true; kabari('Menyiapkan ' + x.berkas.nama + '…');
+  try { unduh(await ambilBerkas(x.berkas.id, p => kabari('Menyiapkan ' + x.berkas.nama + '… ' + Math.round(p * 100) + '%'))); kabari(x.berkas.nama + ' diunduh.'); } catch (e) { gagalApi(e); }
+  b.disabled = false;
+}
 let menuKini = null, isiKini = [], suntingMenu = null;
 function aturMenu(m, kategori) {
   suntingMenu = m; $('jmenu').textContent = m ? 'Atur menu' : 'Tambah menu'; $('nkat').replaceChildren(...KATEGORI.map(k => new Option(k.nama, k.id))); $('nkat').value = m?.kategori || kategori;
@@ -181,12 +205,18 @@ function gambarIsi() {
   w.replaceChildren(...daftar.map(x => {
     const r = el('div', '', 'dok'), t = el('div'), b = el('div', '', 'baris'), buka = el(x.berkas ? 'button' : 'a', 'Buka', 'tb');
     t.append(el('h3', x.judul)); if (x.data.ket) t.append(el('p', x.data.ket));
-    t.append(el('p', [x.oleh, tgl(x.diubah || x.dibuat), x.berkas && besar(x.berkas.ukuran)].filter(Boolean).join(', '), 'info'));
+    t.append(el('p', [x.oleh, tgl(x.diubah || x.dibuat), x.berkas && besar(x.berkas.ukuran), saya !== TAMU && AKSES[x.akses]].filter(Boolean).join(', '), 'info'));
     if (x.berkas) { buka.onclick = () => lihatBerkas(x.berkas.id, x.berkas.nama); b.append(buka); }
     if (x.data.tautan) { const a = x.berkas ? el('a', 'Link', 'tb') : buka; if (/^https:\/\//.test(x.data.tautan)) a.href = x.data.tautan; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; b.append(a); }
+    if (x.berkas) b.append(tombolIkon('unduh', 'Unduh ' + x.judul, e => unduhLangsung(x, e.currentTarget)));
     b.append(...aksiIsi(x)); r.append(el('i', x.berkas ? ext(x.berkas.nama).toUpperCase() : 'LINK'), t, b); return r;
   }));
 }
+// Selama mengunggah, jendela tidak bisa ditutup dan browser mengingatkan sebelum halaman ditinggalkan.
+let mengunggah = false;
+function tahan(v) { mengunggah = v; $('disi').querySelector('[data-tutup]').disabled = v; }
+$('disi').oncancel = e => { if (mengunggah) e.preventDefault(); };
+addEventListener('beforeunload', e => { if (mengunggah) e.preventDefault(); });
 let suntingIsi = null, pilihan = [];
 $('mtambah').onclick = () => formIsi(null);
 function formIsi(x) {
@@ -197,9 +227,12 @@ function formIsi(x) {
     const z = el('label', '', 'jatuh'), s = el('span'), i = el('input'); i.type = 'file'; i.id = 'fberkas'; i.accept = EKSTENSI; i.multiple = !x;
     const pilih = f => { pilihan = [...f].slice(0, x ? 1 : 20); const banyak = pilihan.length > 1; s.textContent = pilihan.length ? banyak ? pilihan.length + ' file dipilih' : pilihan[0].name + ' (' + besar(pilihan[0].size) + ')' : x?.berkas ? 'Ganti file: ' + x.berkas.nama : 'Pilih atau seret file ke sini'; $('ljudul').hidden = $('llink').hidden = banyak; if (pilihan.length === 1 && !$('djudul').value) $('djudul').value = pilihan[0].name.replace(/\.[^.]*$/, ''); };
     i.onchange = () => pilih(i.files); z.ondragover = e => { e.preventDefault(); z.classList.add('atas'); }; z.ondragleave = () => z.classList.remove('atas'); z.ondrop = e => { e.preventDefault(); z.classList.remove('atas'); pilih(e.dataTransfer.files); };
-    z.append(s, el('small', 'PDF, Word, Excel, PowerPoint, atau gambar. Maksimal 10 MB per file.'), i);
+    z.append(s, el('small', 'PDF, Word, Excel, PowerPoint, atau gambar. Maksimal ' + besar(MAKS) + ' per file.'), i);
     const j = isian('djudul', 'Judul', x?.judul, { maxLength: 150 }), l = isian('dlink', 'Atau link, misalnya dari Google Drive', x?.data.tautan, { type: 'url', placeholder: 'https://' }); j.id = 'ljudul'; l.id = 'llink';
-    w.append(z, j, isian('dket', 'Keterangan', x?.data.ket, { panjang: true, maxLength: 1000 }), l); $('dket').style.cssText = 'padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg)'; pilih([]);
+    const a = el('label', 'Siapa yang bisa membuka'), s2 = el('select'), h = el('small', '', 'info'); s2.id = 'dakses';
+    s2.append(new Option('Semua orang, tanpa login', 'publik'), new Option('User dan admin', 'user'), new Option('Admin saja', 'admin')); s2.value = m.lihat === 'admin' ? 'admin' : x?.akses || aksesAkhir; s2.disabled = m.lihat === 'admin';
+    s2.onchange = () => { h.textContent = s2.disabled ? 'Menu ini hanya bisa dilihat admin.' : s2.value === 'publik' ? 'Siapa pun di internet bisa membuka dan mengunduhnya. Jangan dipakai untuk data internal.' : s2.value === 'admin' && !adm() ? 'Anda sebagai pengunggah tetap bisa membukanya.' : ''; }; s2.onchange(); a.append(s2, h);
+    w.append(z, j, a, isian('dket', 'Keterangan', x?.data.ket, { panjang: true, maxLength: 1000 }), l); $('dket').style.cssText = 'padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg)'; pilih([]);
   }
   $('disi').showModal();
 }
@@ -208,20 +241,21 @@ $('fisi').onsubmit = e => {
   proses(e.target, 'eisi', async () => {
     if (m.tipe === 'tabel') await api('isiSimpan', { id: x?.id, menu: m.id, data: m.kolom.map((k, i) => $('kol' + i).value) });
     else {
+      const akses = $('dakses').value; if (!$('dakses').disabled) aksesAkhir = akses;
       const banyak = pilihan.length > 1, ket = $('dket').value, link = $('dlink').value.trim();
       if (!pilihan.length && !x?.berkas && !link) throw new Galat('Pilih file atau isi link.');
       if (!banyak && !$('djudul').value.trim()) throw new Galat('Judul belum diisi.');
-      for (const f of pilihan) { if (f.size > 10485760) throw new Galat(f.name + ': ukuran file maksimal 10 MB.'); if (!EKSTENSI.split(',').includes('.' + ext(f.name))) throw new Galat(f.name + ': jenis file ini tidak didukung.'); }
+      for (const f of pilihan) { if (f.size > MAKS) throw new Galat(f.name + ': ukuran file maksimal ' + besar(MAKS) + '.'); if (!EKSTENSI.split(',').includes('.' + ext(f.name))) throw new Galat(f.name + ': jenis file ini tidak didukung.'); }
       const antre = [...pilihan]; let n = 0;
       do {
-        const f = antre[0]; if (f) tombol.textContent = `Mengunggah ${++n} dari ${n + antre.length - 1}…`;
-        const berkas = f && await unggah(f, f.name, 'menu:' + m.id);
-        await api('isiSimpan', { id: x?.id, menu: m.id, judul: banyak ? f.name.replace(/\.[^.]*$/, '') : $('djudul').value, ket, tautan: banyak ? '' : link, berkas });
+        const f = antre[0], ke = f && `Mengunggah ${++n} dari ${n + antre.length - 1}`; if (f) { tombol.textContent = ke + '…'; tahan(true); }
+        const berkas = f && await unggah(f, f.name, 'menu:' + m.id, p => { tombol.textContent = ke + ': ' + Math.round(p * 100) + '%'; });
+        await api('isiSimpan', { id: x?.id, menu: m.id, judul: banyak ? f.name.replace(/\.[^.]*$/, '') : $('djudul').value, ket, tautan: banyak ? '' : link, berkas, akses });
         antre.shift(); if (banyak) pilihan = [...antre]; // kalau gagal di tengah, yang sudah masuk tidak diunggah dua kali
       } while (antre.length);
     }
-    tombol.textContent = 'Memproses…'; $('disi').close(); kabari(x ? 'Perubahan disimpan.' : 'Berhasil ditambahkan.'); await bukaMenu(m);
-  }).finally(() => { tombol.textContent = 'Simpan'; });
+    tombol.textContent = 'Memproses…'; tahan(false); $('disi').close(); kabari(x ? 'Perubahan disimpan.' : 'Berhasil ditambahkan.'); await bukaMenu(m);
+  }).finally(() => { tahan(false); tombol.textContent = 'Simpan'; });
 };
 async function hapusIsi(x) {
   if (!await yakin('Hapus ' + x.judul + '?', x.berkas ? 'File juga dihapus dari Google Drive dan masih bisa dipulihkan dari Sampah selama 30 hari.' : 'Data ini tidak bisa dikembalikan lewat website.')) return;

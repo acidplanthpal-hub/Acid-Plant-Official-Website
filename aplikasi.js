@@ -11,26 +11,32 @@ const IKON = {
 const ik = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ik'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', IKON[n] || IKON.link); s.append(p); return s; };
 const el = (tag, teks = '', kelas = '') => { const e = document.createElement(tag); e.textContent = teks; if (kelas) e.className = kelas; return e; };
 const isiTombol = (id, ikon, teks) => { $(id).replaceChildren(ik(ikon), el('span', teks)); $(id).title = teks; };
-isiTombol('bsandi', 'gembok', 'Ganti password'); isiTombol('bkeluar', 'keluar', 'Keluar'); isiTombol('lipat', 'lipat', 'Kecilkan menu'); $('buka').append(ik('menu'));
+isiTombol('smasuk', 'orang', 'Masuk'); isiTombol('bsandi', 'gembok', 'Ganti password'); isiTombol('bkeluar', 'keluar', 'Keluar'); isiTombol('lipat', 'lipat', 'Kecilkan menu'); $('buka').append(ik('menu'));
 
 const WIT = { timeZone: 'Asia/Jayapura' };
-let saya = null, setup = false, bingkai = {}, akun = [], sunting = null;
+// Pengunjung tanpa login: hanya bisa melihat.
+const TAMU = { peran: 'tamu', nama: '', username: '', posting: false };
+let saya = TAMU, setup = false, bingkai = {}, akun = [], sunting = null;
 const adm = () => saya?.peran === 'admin';
 // Fitur bawaan dari fitur.js, ditambah menu yang dibuat admin lewat website.
 let menuku = [];
-const boleh = () => [...FITUR.filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: m.tipe === 'tabel' ? 'tabel' : 'dokumen' }))];
+const boleh = () => [...(saya === TAMU ? [] : FITUR).filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: m.tipe === 'tabel' ? 'tabel' : 'dokumen' }))];
 
 const kelompok = () => KATEGORI.map(g => [g, boleh().filter(f => f.kategori === g.id)]).filter(x => x[1].length);
 const kartu = f => { const c = el('a', '', 'kartu'), i = el('i'), t = el('div'); c.href = '#' + f.id; i.append(ik(f.ikon)); t.append(el('h3', f.nama), el('p', f.ket)); c.append(i, t); return c; };
 
 // ---- login
-function layarMasuk(pesan = '') {
-  saya = null; SESI.tulis(null);
+function lepasSesi() {
+  saya = TAMU; SESI.tulis(null);
   for (const f of Object.values(bingkai)) f.remove(); bingkai = {}; akun = []; $('takun').textContent = '';
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  menuku = []; bersihKonten();
+}
+function layarTamu() { lepasSesi(); if (location.hash === '#akun' || location.hash === '#tulis') history.replaceState(null, '', '#beranda'); layarUtama(TAMU); muatAwal(); }
+function layarMasuk(pesan = '') {
+  if (saya !== TAMU || pesan) lepasSesi();
   $('gambar1').append(document.querySelector('.gambar')); $('kerangka').hidden = true; $('masuk').hidden = false;
   $('emasuk').textContent = pesan; $('msandi').value = ''; $('mid').focus();
-  menuku = []; bersihKonten();
   api('status').then(s => modeSetup(s.setup), e => { $('emasuk').textContent = e.message; });
 }
 function modeSetup(v) {
@@ -55,18 +61,22 @@ $('fmasuk').onsubmit = e => {
     SESI.tulis(r); $('msandi').value = $('kode').value = ''; $('bmasuk').textContent = 'Masuk'; modeSetup(false); layarUtama(r.akun); muatAwal();
   });
 };
-$('bkeluar').onclick = () => { api('keluar').catch(() => {}); layarMasuk(); };
+$('bkeluar').onclick = () => { api('keluar').catch(() => {}); layarTamu(); };
+$('kemasuk').onclick = $('smasuk').onclick = () => layarMasuk();
+$('tamu').onclick = layarTamu;
 
 // ---- kerangka dan menu samping
 async function muatAwal() {
   try {
-    const r = await api('awal'); if (!saya) return;
-    SESI.tulis({ ...SESI.baca(), akun: r.akun, menu: r.menu }); terimaPost(r.post);
-    if (JSON.stringify([saya, menuku]) !== JSON.stringify([r.akun, r.menu])) { menuku = r.menu; layarUtama(r.akun); }
+    const sebagai = saya.username, r = await api('awal'); if (saya.username !== sebagai) return;
+    if (r.akun) SESI.tulis({ ...SESI.baca(), akun: r.akun, menu: r.menu });
+    else try { localStorage.setItem('aph-umum', JSON.stringify({ menu: r.menu, post: r.post })); } catch {}
+    terimaPost(r.post);
+    if (JSON.stringify([saya, menuku]) !== JSON.stringify([r.akun || TAMU, r.menu])) { menuku = r.menu; if ($('masuk').hidden) layarUtama(r.akun || TAMU); }
   } catch (e) { if (e.kode === 'SESI') layarMasuk(e.message); else { $('kabar').textContent = ''; $('epost').textContent = e.message; } }
 }
 function layarUtama(a) {
-  saya = a; jam(); $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
+  saya = a; jam(); const tamu = a === TAMU; $('bsandi').hidden = $('bkeluar').hidden = tamu; $('smasuk').hidden = $('kemasuk').hidden = !tamu; $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
   const m = $('menu'); m.textContent = '';
   const tambah = (id, ikon, nama) => { const x = el('a'); x.href = '#' + id; x.title = nama; x.append(ik(ikon), el('span', nama)); m.append(x); };
   tambah('beranda', 'rumah', 'Beranda');
@@ -76,7 +86,7 @@ function layarUtama(a) {
   rute();
 }
 function rute() {
-  if (!saya) return;
+  if (!$('masuk').hidden) return;
   let h = location.hash.slice(1) || 'beranda'; const f = boleh().find(f => f.id === h);
   const post = /^post-/.test(h), tulis = h === 'tulis' && saya.posting;
   if (!f && !post && !tulis && !(h === 'akun' && adm())) h = 'beranda';
@@ -86,7 +96,7 @@ function rute() {
   for (const b of $('tab').children) b.classList.toggle('kini', b.dataset.id === f?.kategori);
   // Di beranda, tab berada di laut bawah gambar. Di halaman alat, tab pindah ke bar atas.
   const rumah = h === 'beranda'; $('kerangka').classList.toggle('rumah', rumah);
-  if (rumah) { $('laut').append($('tab')); $('bawah').append($('laci')); } else { $('bar').append($('tab')); $('kerangka').append($('laci')); }
+  if (rumah) $('laut').append($('tab'), $('kemasuk'), $('laci')); else { $('bar').append($('tab'), $('kemasuk')); $('kerangka').append($('laci')); }
   $('kerangka').classList.toggle('alat', !!f && !f.menu);
   $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu;
   // Alat tetap terbuka di belakang layar, jadi isiannya tidak hilang saat pindah menu.
@@ -113,7 +123,7 @@ function bukaLaci(g, b) {
   t.append(el('h2', g.nama), el('p', g.ket));
   k.append(...daftar.map(kartu));
   if (adm()) { const b = el('button', '', 'kartu baru'), i = el('i'); i.append(ik('plus')); b.append(i, el('h3', 'Tambah menu')); b.onclick = () => aturMenu(null, g.id); k.append(b); }
-  else if (!daftar.length) k.append(el('p', 'Belum ada menu di kategori ini.', 'kosong'));
+  else if (!daftar.length) k.append(el('p', saya === TAMU ? 'Belum ada yang dibuka untuk umum di sini. Masuk untuk melihat selengkapnya.' : 'Belum ada menu di kategori ini.', 'kosong'));
   [...k.children].forEach((x, i) => x.style.setProperty('--i', i));
   const isi = el('div', '', 'isip'); isi.append(t, k); $('ipanel').replaceChildren(isi);
   $('laci').classList.add('buka'); $('panel').style.height = isi.offsetHeight + 'px';
@@ -125,6 +135,7 @@ function tutupLaci() {
 }
 new ResizeObserver(() => { const x = $('ipanel').firstChild; if (laci && x) $('panel').style.height = x.offsetHeight + 'px'; }).observe($('ipanel'));
 $('lapis').onclick = tutupLaci;
+document.addEventListener('click', e => { if (laci && !e.target.closest('#tab, #laci, dialog')) tutupLaci(); });
 $('panel').onclick = e => { if (e.target.closest('a')) tutupLaci(); };
 const kecil = v => { $('kerangka').classList.toggle('kecil', v); isiTombol('lipat', 'lipat', v ? 'Lebarkan menu' : 'Kecilkan menu'); };
 try { kecil(localStorage.getItem('aph-menu') === '1'); } catch {}
@@ -135,7 +146,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape') return; $('kerangka')
 function jam() {
   const n = new Date(), j = +new Intl.DateTimeFormat('en-GB', { ...WIT, hour: '2-digit', hourCycle: 'h23' }).format(n);
   $('jam').textContent = new Intl.DateTimeFormat('id-ID', { ...WIT, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(n) + ' WIT';
-  if (saya) $('sapa').textContent = `Selamat ${j < 4 ? 'malam' : j < 11 ? 'pagi' : j < 15 ? 'siang' : j < 18 ? 'sore' : 'malam'}, ${saya.nama}`;
+  $('sapa').textContent = `Selamat ${j < 4 ? 'malam' : j < 11 ? 'pagi' : j < 15 ? 'siang' : j < 18 ? 'sore' : 'malam'}, ${saya.nama || 'selamat datang di website kami'}`;
 }
 setInterval(jam, 10000);
 
@@ -199,6 +210,9 @@ function mulai() {
   const s0 = SESI.baca();
   if (s0?.token && s0.akun) {
     menuku = s0.menu || []; layarUtama(s0.akun); muatAwal();
-  } else layarMasuk();
+  } else {
+    try { const u = JSON.parse(localStorage.getItem('aph-umum')); if (u) { menuku = u.menu; terimaPost(u.post); } } catch {}
+    layarUtama(TAMU); muatAwal();
+  }
   jam();
 }
