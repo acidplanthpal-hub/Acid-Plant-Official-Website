@@ -75,16 +75,61 @@ function terimaPost(r) { pos = r.daftar; total = r.total; gambarPost(); }
 function gambarPost() {
   $('epost').textContent = ''; $('bpost').hidden = !saya.posting;
   const k = $('kabar'); k.textContent = '';
+  if (!pos) $('utama').hidden = true;
   if (!pos) return k.append(el('p', 'Memuat postingan…', 'info'));
   if (!pos.length) { const h = el('div', '', 'hampa'); h.append(el('h3', 'Belum ada postingan'), el('p', saya.posting ? 'Mulai dengan bacaan pertama, misalnya tentang HIRADC.' : 'Bacaan dan pengumuman kantor akan muncul di sini.')); k.append(h); }
-  pos.forEach((p, i) => {
-    const a = el('a', '', 'pos'), g = el('figure'), t = el('div'); a.href = '#post-' + p.id; a.style.setProperty('--i', i % 9);
-    if (p.sampul.startsWith('data:image/jpeg')) { const m = el('img'); m.src = p.sampul; m.alt = ''; g.append(m); } else g.append(el('b', p.topik || 'Acid Plant Official'));
-    if (p.topik) t.append(el('span', p.topik, 'topik'));
-    t.append(el('h3', p.judul), el('p', p.ringkas), el('small', p.oleh + ', ' + tgl(p.dibuat))); a.append(g, t); k.append(a);
-  });
+  // Baris terakhir selalu penuh selama masih ada yang bisa dimuat.
+  if (pos.length !== 1) k.append(...pos.slice(0, pos.length < total && pos.length % 2 ? -1 : undefined).map((p, i) => kartuPost(p, i)));
+  gambarUtama();
   $('lagi').hidden = pos.length >= total;
 }
+function kartuPost(p, i, kelas = 'pos') {
+  const a = el('a', '', kelas), g = el('figure'), t = el('div'); a.href = '#post-' + p.id; a.style.setProperty('--i', i % 9);
+  if (p.sampul.startsWith('data:image/jpeg')) { const m = el('img'); m.src = p.sampul; m.alt = ''; m.draggable = false; g.append(m); } else g.append(el('b', p.topik || 'Acid Plant Official'));
+  if (p.topik) t.append(el('span', p.topik, 'topik'));
+  t.append(el('h3', p.judul), el('p', p.ringkas), el('small', p.oleh + ', ' + tgl(p.dibuat))); a.append(g, t); return a;
+}
+
+// ---- postingan utama: bergeser sendiri, bisa juga digeser dengan jari, tombol, atau tombol panah
+const GANTI = 6000, JUMLAH = 5; // ganti setiap 6 detik, menampilkan 5 postingan terbaru
+const pelan = matchMedia('(prefers-reduced-motion:reduce)');
+let utama = [], jejak = '', jeda = pelan.matches, tunda = 0;
+const lebarRel = () => $('rel').clientWidth || 1, urut = () => Math.round($('rel').scrollLeft / lebarRel());
+function gambarUtama() {
+  utama = pos.slice(0, JUMLAH); $('utama').hidden = !utama.length;
+  const j = JSON.stringify(utama.map(p => [p.id, p.diubah])); if (j === jejak) return; jejak = j;
+  const s = utama.map((p, i) => { const a = kartuPost(p, i, 'slide'); a.setAttribute('aria-label', p.judul + ', ' + (i + 1) + ' dari ' + utama.length); return a; });
+  // Salinan slide pertama di ujung, supaya putaran dari terakhir ke pertama tetap bergeser ke arah yang sama.
+  if (s.length > 1) { const c = kartuPost(utama[0], 0, 'slide'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; s.push(c); }
+  $('rel').replaceChildren(...s); $('rel').scrollTo({ left: 0, behavior: 'instant' }); $('kendali').hidden = utama.length < 2;
+  $('titik').replaceChildren(...utama.map((p, i) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Postingan ' + (i + 1) + ': ' + p.judul); b.onclick = () => { geserKe(i); tahanSebentar(); }; return b; }));
+  tandai();
+}
+function geserKe(i) { $('rel').scrollTo({ left: i * lebarRel(), behavior: pelan.matches ? 'instant' : 'smooth' }); }
+function langkah(n) {
+  const r = $('rel'), N = utama.length; if (N < 2) return;
+  let i = urut();
+  if (i >= N) { i = 0; r.scrollTo({ left: 0, behavior: 'instant' }); }
+  if (n < 0 && i === 0) { i = N; r.scrollTo({ left: N * lebarRel(), behavior: 'instant' }); }
+  geserKe(i + n);
+}
+function tandai() { const i = urut() % (utama.length || 1); [...$('titik').children].forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); }
+const tahanSebentar = () => { tunda = Date.now() + GANTI; };
+let wRel;
+$('rel').addEventListener('scroll', () => { tandai(); clearTimeout(wRel); wRel = setTimeout(() => { if (utama.length > 1 && urut() >= utama.length) $('rel').scrollTo({ left: 0, behavior: 'instant' }); }, 140); }, { passive: true });
+for (const n of ['pointerdown', 'wheel', 'touchmove']) $('rel').addEventListener(n, tahanSebentar, { passive: true });
+$('rel').onkeydown = e => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { e.preventDefault(); langkah(n); tahanSebentar(); } };
+$('mundur').append(ik('kiri')); $('maju').append(ik('kanan'));
+$('mundur').onclick = () => { langkah(-1); tahanSebentar(); }; $('maju').onclick = () => { langkah(1); tahanSebentar(); };
+function gambarJeda() { $('jeda').replaceChildren(ik(jeda ? 'putar' : 'jeda')); $('jeda').title = jeda ? 'Putar otomatis' : 'Hentikan pergantian'; $('jeda').setAttribute('aria-label', $('jeda').title); }
+$('jeda').onclick = () => { jeda = !jeda; tunda = 0; gambarJeda(); }; gambarJeda();
+new ResizeObserver(() => { if (utama.length > 1) $('rel').scrollTo({ left: Math.min(urut(), utama.length - 1) * lebarRel(), behavior: 'instant' }); }).observe($('rel'));
+let terakhir = Date.now();
+setInterval(() => {
+  const u = $('utama'), diam = jeda || document.hidden || Date.now() < tunda || u.offsetParent === null || u.matches(':hover') && matchMedia('(hover:hover)').matches || u.matches(':focus-within') && u.querySelector(':focus-visible') || document.querySelector('dialog[open]');
+  if (diam) { terakhir = Date.now(); return; }
+  if (Date.now() - terakhir >= GANTI) { terakhir = Date.now(); langkah(1); }
+}, 250);
 $('lagi').onclick = async e => { e.target.disabled = true; try { const r = await api('postDaftar', { mulai: pos.length }), ada = new Set(pos.map(p => p.id)); pos.push(...r.daftar.filter(p => !ada.has(p.id))); total = r.total; gambarPost(); } catch (x) { gagalApi(x, 'epost'); } e.target.disabled = false; };
 async function bukaPost(id) {
   const w = $('h-baca'), k = pos?.find(p => p.id === id), kembali = () => { const a = el('a', 'Kembali ke Beranda', 'tb'); a.href = '#beranda'; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; return a; };
@@ -263,7 +308,7 @@ async function hapusIsi(x) {
 }
 function bersihKonten() {
   for (const p of simpanan.values()) p.then(f => URL.revokeObjectURL(f.url), () => {}); simpanan.clear();
-  pos = null; total = 0; naskah = null; menuKini = null; isiKini = []; for (const id of ['kabar', 'misi', 'h-baca', 'tblok']) $(id).textContent = ''; $('lagi').hidden = true;
+  jejak = ''; $('rel').textContent = ''; pos = null; total = 0; naskah = null; menuKini = null; isiKini = []; for (const id of ['kabar', 'misi', 'h-baca', 'tblok']) $(id).textContent = ''; $('lagi').hidden = true;
 }
 
 mulai();
