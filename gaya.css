@@ -125,7 +125,7 @@ button.kartu{font:inherit;text-align:left;cursor:pointer;background:none}.kartu.
 .sisip{border-top:1px solid var(--line);padding-top:18px;margin-top:12px}.sisip label{display:inline-flex;align-items:center;font-size:16px}.sisip input{position:absolute;width:1px;min-height:0;height:1px;opacity:0}
 /* sistem lain yang ditampilkan di dalam web */
 .sistem{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr)}.kepsis{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px clamp(12px,2vw,28px);border-bottom:1px solid var(--line)}.kepsis h2{font-size:20px}.kepsis .baris{flex-wrap:nowrap;margin-left:auto}.pilih{display:flex;gap:4px;padding:4px;border-radius:8px;background:light-dark(#e9f0ec,#1b302a)}.pilih button{min-height:38px;padding:0 18px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}.pilih button[aria-pressed=true]{background:var(--sulfur);color:#00352d}
-#ltautan,#ntautan{display:grid;gap:10px}#ltautan b{font-size:15px;font-weight:600}.blink{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:8px}.blink .tb{min-height:48px}#ntambahlink{justify-self:start;min-height:44px}#dmenu{width:min(560px,calc(100vw - 32px))}
+#ltautan,#ntautan{display:grid;gap:10px}#ltautan b{font-size:15px;font-weight:600}#ltautan>label{margin-top:4px}.blink{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:8px}.blink .tb{min-height:48px}#ntambahlink{justify-self:start;min-height:44px}#dmenu{width:min(560px,calc(100vw - 32px))}
 .kepsis .tb{min-height:44px;color:inherit}
 .wadah{position:relative}.wadah p{position:absolute;padding:28px}.wadah iframe{background:#fff}
 /* halaman menu */

@@ -213,8 +213,8 @@ let menuKini = null, isiKini = [], suntingMenu = null;
 function aturMenu(m, kategori) {
   suntingMenu = m; $('jmenu').textContent = m ? 'Atur menu' : 'Tambah menu'; $('nkat').replaceChildren(...KATEGORI.map(k => new Option(k.nama, k.id))); $('nkat').value = m?.kategori || kategori;
   $('nnama').value = m?.nama || ''; $('nket').value = m?.ket || ''; $('ntipe').value = m?.tipe || 'dokumen'; $('nkolom').value = m?.kolom.join(', ') || ''; $('nlihat').value = m?.lihat || 'semua'; $('ntambah').value = m?.tambah || 'semua';
-  $('ntautan').textContent = ''; $('nhapus').hidden = !m; $('enmenu').textContent = ''; $('fmenu').querySelector('.utama').disabled = m?.tipe === 'sistem';
-  if (m?.tipe === 'sistem') api('sistemBuka', { id: m.id }).then(r => { if (suntingMenu !== m) return; $('ntautan').textContent = ''; r.tautan.forEach(x => barisLink(x.n, x.u)); $('fmenu').querySelector('.utama').disabled = false; }, e => gagalApi(e, 'enmenu'));
+  $('ntautan').textContent = ''; $('nkunci').value = ''; $('hkunci').textContent = 'Dari sistemnya, supaya akun yang diizinkan bisa mengisi data lewat web.'; $('nhapus').hidden = !m; $('enmenu').textContent = ''; $('fmenu').querySelector('.utama').disabled = m?.tipe === 'sistem';
+  if (m?.tipe === 'sistem') api('sistemBuka', { id: m.id, atur: true }).then(r => { if (suntingMenu !== m) return; if (r.adaKunci) $('hkunci').textContent = 'Sudah terisi. Kosongkan jika tidak diganti.'; $('ntautan').textContent = ''; r.tautan.forEach(x => barisLink(x.n, x.u)); $('fmenu').querySelector('.utama').disabled = false; }, e => gagalApi(e, 'enmenu'));
   $('ntipe').onchange(); $('dmenu').showModal();
 }
 $('ntipe').onchange = e => {
@@ -224,7 +224,7 @@ $('ntipe').onchange = e => {
   if (s && !$('ntautan').children.length) { barisLink('Dashboard'); barisLink('Monitor'); }
   $('nlihat').onchange();
 };
-$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'sistem' && $('nlihat').value === 'semua' ? 'Semua akun akan bisa memakai semua tombol di sistem itu, termasuk mengubah datanya.' : ''; };
+$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'sistem' && $('nlihat').value === 'semua' ? 'Semua akun bisa melihat isinya. Yang bisa mengisi hanya akun dengan izin input.' : ''; };
 function barisLink(n = '', u = '') {
   const w = $('ntautan'), b = el('div', '', 'blink'), a = el('input'), c = el('input'); if (w.children.length >= 6) return;
   a.value = n; a.maxLength = 30; a.placeholder = 'Nama tombol'; a.setAttribute('aria-label', 'Nama tombol'); c.value = u; c.type = 'url'; c.spellcheck = false; c.placeholder = 'https://script.google.com/…/exec?k=…'; c.setAttribute('aria-label', 'Link untuk tombol ini'); a.autocomplete = c.autocomplete = 'off';
@@ -258,7 +258,7 @@ function terimaMenu(m) { menuku = m; SESI.tulis({ ...SESI.baca(), menu: m }); }
 $('fmenu').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'enmenu', async () => {
-    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value, tautan: $('ntipe').value === 'sistem' ? daftarLink() : [] });
+    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value, tautan: $('ntipe').value === 'sistem' ? daftarLink() : [], kunci: $('nkunci').value.trim() });
     tutupSistem(r.id); terimaMenu(r.menu); $('dmenu').close(); if (location.hash !== '#' + r.id) history.pushState(null, '', '#' + r.id); layarUtama(saya); kabari(suntingMenu ? 'Menu disimpan.' : 'Menu dibuat.');
   });
 };
