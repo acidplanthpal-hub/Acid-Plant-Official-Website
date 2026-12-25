@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const IKON = {
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z',
-  stok: 'M4 13a8 8 0 0 1 16 0zM2 13h20v3H2zM10 5v5M14 5v5', cuti: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  agenda: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M7 14h6M11 17.500h6', stok: 'M4 13a8 8 0 0 1 16 0zM2 13h20v3H2zM10 5v5M14 5v5', cuti: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
   gudang: 'M3 21V9l9-6 9 6v12zM7 21v-9h10v9M7 16h10', dokumen: 'M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h8',
   hitung: 'M5 3h14v18H5zM8 6h8v4H8zM8 14h1M12 14h1M16 14h0M8 18h1M12 18h1M16 18h0', link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   tabel: 'M3 4h18v16H3zM3 9h18M3 14.500h18M9 9v11', plus: 'M12 5v14M5 12h14', pensil: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', sampah: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', unduh: 'M12 4v11M7 11l5 5 5-5M5 20h14',
@@ -13,7 +13,7 @@ const IKON = {
 const ik = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ik'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', IKON[n] || IKON.link); s.append(p); return s; };
 const el = (tag, teks = '', kelas = '') => { const e = document.createElement(tag); e.textContent = teks; if (kelas) e.className = kelas; return e; };
 const isiTombol = (id, ikon, teks) => { $(id).replaceChildren(ik(ikon), el('span', teks)); $(id).title = teks; };
-isiTombol('smasuk', 'orang', 'Masuk'); isiTombol('bsandi', 'gembok', 'Ganti password'); isiTombol('bkeluar', 'keluar', 'Keluar'); isiTombol('lipat', 'lipat', 'Kecilkan menu'); $('buka').append(ik('menu'));
+isiTombol('smasuk', 'orang', 'Masuk'); isiTombol('bset', 'atur', 'Setting'); isiTombol('bkeluar', 'keluar', 'Keluar'); isiTombol('lipat', 'lipat', 'Kecilkan menu'); $('buka').append(ik('menu'));
 
 const WIT = { timeZone: 'Asia/Jayapura' };
 // Pengunjung tanpa login: hanya bisa melihat.
@@ -35,9 +35,9 @@ function lepasSesi() {
   saya = TAMU; SESI.tulis(null);
   for (const f of Object.values(bingkai)) f.remove(); bingkai = {}; akun = []; $('takun').textContent = '';
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  menuku = []; dimuat = false; bersihKonten();
+  menuku = []; dimuat = false; bersihKonten(); bersihAgenda();
 }
-function layarTamu() { lepasSesi(); if (location.hash === '#akun' || location.hash === '#tulis') history.replaceState(null, '', '#beranda'); layarUtama(TAMU); muatAwal(); }
+function layarTamu() { lepasSesi(); if (/^#(akun|setting|agenda)/.test(location.hash) || location.hash === '#tulis') history.replaceState(null, '', '#beranda'); layarUtama(TAMU); muatAwal(); }
 function layarMasuk(pesan = '') {
   if (saya !== TAMU || pesan) lepasSesi();
   $('gambar1').append(document.querySelector('.gambar')); $('kerangka').hidden = true; $('masuk').hidden = false;
@@ -83,7 +83,7 @@ async function muatAwal() {
   } catch (e) { if (e.kode === 'SESI') layarMasuk(e.message); else { $('kabar').textContent = ''; $('epost').textContent = e.message; } }
 }
 function layarUtama(a) {
-  saya = a; jam(); const tamu = a === TAMU; $('bsandi').hidden = $('bkeluar').hidden = tamu; $('smasuk').hidden = $('kemasuk').hidden = !tamu; $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
+  saya = a; jam(); const tamu = a === TAMU; $('bset').hidden = $('bkeluar').hidden = tamu; $('smasuk').hidden = $('kemasuk').hidden = !tamu; $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
   gambarMenu(); gambarTab(); gambarPost();
   rute();
 }
@@ -92,7 +92,6 @@ function gambarMenu() {
   const tambah = (id, ikon, nama) => { const x = el('a'); x.href = '#' + id; x.title = nama; x.append(ik(ikon), el('span', nama)); m.append(x); };
   tambah('beranda', 'rumah', 'Beranda');
   for (const [g, daftar] of kelompok()) { m.append(el('p', g.nama)); daftar.forEach(f => tambah(f.id, f.ikon, f.nama)); }
-  if (adm()) { m.append(el('p', 'Admin')); tambah('akun', 'orang', 'Kelola akun'); }
 }
 $('unit').append(...UNIT.map(u => { const b = el('button', u.nama); b.type = 'button'; b.dataset.id = u.id; b.onclick = () => gantiUnit(u.id); return b; }));
 function pilihUnit(u) {
@@ -104,33 +103,34 @@ function gantiUnit(u) {
   if (u === unit) return; const buka = laci; pilihUnit(u); gambarMenu(); gambarTab();
   const h = location.hash.slice(1).split('/')[0] || 'beranda', f = boleh().find(f => f.id === h);
   if (f && !cocok(f)) { location.hash = 'beranda'; return; }
-  tandai(h, f); const g = KATEGORI.find(g => g.id === buka); if (g) bukaLaci(g, [...$('tab').children].find(b => b.dataset.id === g.id));
+  tandaiMenu(h, f); if (h === 'agenda') gambarAgenda(); const g = KATEGORI.find(g => g.id === buka); if (g) bukaLaci(g, [...$('tab').children].find(b => b.dataset.id === g.id));
 }
-function tandai(h, f) {
+function tandaiMenu(h, f) {
   for (const a of $('menu').querySelectorAll('a')) a.hash === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  h === 'setting' ? $('bset').setAttribute('aria-current', 'page') : $('bset').removeAttribute('aria-current');
   for (const b of $('tab').children) b.classList.toggle('kini', b.dataset.id === f?.kategori);
 }
 function rute() {
   if (!$('masuk').hidden) return;
-  let [h, folder] = location.hash.slice(1).split('/'); h ||= 'beranda'; const f = boleh().find(f => f.id === h);
+  let [h, folder] = location.hash.slice(1).split('/'); h ||= 'beranda'; if (h === 'akun') { h = 'setting'; folder = 'akun'; } const f = boleh().find(f => f.id === h);
   const post = /^post-/.test(h), tulis = h === 'tulis' && saya.posting;
-  if (!f && !post && !tulis && !(h === 'akun' && adm())) h = 'beranda';
+  if (!f && !post && !tulis && !(h === 'setting' && saya !== TAMU)) h = 'beranda';
   $('kerangka').classList.remove('terbuka'); tutupLaci();
   // Link langsung ke menu area lain: sakelarnya ikut pindah.
   if (f && !cocok(f)) { pilihUnit(f.menu.unit); gambarMenu(); gambarTab(); }
-  tandai(h, f);
-  document.title = (f ? f.nama : h === 'akun' ? 'Kelola akun' : 'Beranda') + ' | Acid Plant Official';
+  tandaiMenu(h, f);
+  document.title = (f ? f.nama : h === 'setting' ? 'Setting' : 'Beranda') + ' | Acid Plant Official';
   // Di beranda, tab berada di laut bawah gambar. Di halaman alat, tab pindah ke bar atas.
   const rumah = h === 'beranda'; $('kerangka').classList.toggle('rumah', rumah);
   if (rumah) $('laut').append($('unit'), $('tab'), $('kemasuk'), $('laci')); else { $('bar').append($('unit'), $('tab'), $('kemasuk')); $('kerangka').append($('laci')); }
-  const sistem = f?.menu?.tipe === 'sistem'; $('kerangka').classList.toggle('alat', !!f && (!f.menu || sistem));
-  $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu || sistem;
+  const sistem = f?.menu?.tipe === 'sistem'; $('kerangka').classList.toggle('alat', !!f && !f.halaman && (!f.menu || sistem)); $('kerangka').classList.toggle('agenda', h === 'agenda');
+  $('h-beranda').hidden = !rumah; $('h-setting').hidden = h !== 'setting'; $('h-agenda').hidden = h !== 'agenda'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu || sistem;
   // Alat tetap terbuka di belakang layar, jadi isiannya tidak hilang saat pindah menu.
-  if (f && !f.menu && !bingkai[h]) { const i = bingkai[h] = el('iframe'); i.src = f.url; i.title = f.nama; $('ruang').append(i); }
+  if (f && !f.menu && !f.halaman && !bingkai[h]) { const i = bingkai[h] = el('iframe'); i.src = f.url; i.title = f.nama; $('ruang').append(i); }
   if (sistem && !bingkai[h]) bukaSistem(f.menu);
   for (const id in bingkai) bingkai[id].hidden = id !== h;
   $('ruang').scrollTop = 0;
-  if (h === 'akun') muatAkun(); else if (post) bukaPost(h.slice(5)); else if (tulis) siapTulis(); else if (f?.menu && !sistem) bukaMenu(f.menu, folder);
+  if (h === 'setting') bukaSetting(folder); else if (h === 'agenda') bukaAgenda(); else if (post) bukaPost(h.slice(5)); else if (tulis) siapTulis(); else if (f?.menu && !sistem) bukaMenu(f.menu, folder);
 }
 addEventListener('hashchange', rute);
 
@@ -176,6 +176,14 @@ function jam() {
   $('sapa').textContent = `Selamat ${j < 4 ? 'malam' : j < 11 ? 'pagi' : j < 15 ? 'siang' : j < 18 ? 'sore' : 'malam'}, ${saya.nama || 'selamat datang di website kami'}`;
 }
 setInterval(jam, 10000);
+
+// ---- setting: kelola akun (admin) dan ganti password dalam satu halaman
+function bukaSetting(bagian) {
+  const akun = adm() && bagian !== 'sandi'; $('setpilih').hidden = !adm();
+  for (const b of $('setpilih').children) b.setAttribute('aria-pressed', (b.dataset.set === 'akun') === akun);
+  $('h-akun').hidden = !akun; $('fsandi').hidden = akun; $('fsandi').reset(); $('esandi').textContent = ''; if (akun) muatAkun();
+}
+for (const b of $('setpilih').children) b.onclick = () => { location.hash = 'setting/' + b.dataset.set; };
 
 // ---- kelola akun
 async function muatAkun() {
@@ -233,13 +241,12 @@ $('dserah').onclose = () => { $('serah').textContent = ''; };
 $('salin').onclick = async () => { try { await navigator.clipboard.writeText($('serah').textContent); $('salin').textContent = 'Tersalin'; } catch { getSelection().selectAllChildren($('serah')); } };
 
 // ---- ganti password sendiri
-$('bsandi').onclick = () => { $('fsandi').reset(); $('esandi').textContent = ''; $('dsandi').showModal(); };
 $('fsandi').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'esandi', async () => {
     if ($('sbaru').value !== $('sulang').value) throw new Galat('Ulangan password baru tidak sama.'); cekSandi($('sbaru').value);
     const r = await api('gantiPassword', { lama: await kunci(saya.username, $('slama').value), baru: await kunci(saya.username, $('sbaru').value) });
-    SESI.tulis({ ...SESI.baca(), token: r.token }); $('fsandi').reset(); $('dsandi').close();
+    SESI.tulis({ ...SESI.baca(), token: r.token }); $('fsandi').reset(); kabari('Password diganti.');
   });
 };
 

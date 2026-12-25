@@ -346,7 +346,7 @@ $('ntipe').onchange = e => {
   if (s && !$('ntautan').children.length) { barisLink('Dashboard'); barisLink('Monitor'); }
   $('nlihat').onchange();
 };
-$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'dokumen' && $('nlihat').value === 'semua' ? 'Tanpa login, menu ini baru terlihat setelah berisi minimal satu dokumen dengan akses "Semua orang, tanpa login".' : $('ntipe').value !== 'sistem' ? '' : $('nlihat').value === 'semua' ? 'Semua akun yang login bisa melihat. Akses tiap akun bisa diubah di Kelola akun.' : 'Akun tertentu tetap bisa diberi akses di Kelola akun.'; };
+$('nlihat').onchange = () => { $('hlihat').textContent = $('ntipe').value === 'dokumen' && $('nlihat').value === 'semua' ? 'Tanpa login, menu ini baru terlihat setelah berisi minimal satu dokumen dengan akses "Semua orang, tanpa login".' : $('ntipe').value !== 'sistem' ? '' : $('nlihat').value === 'semua' ? 'Semua akun yang login bisa melihat. Akses tiap akun bisa diubah di Setting > Kelola akun.' : 'Akun tertentu tetap bisa diberi akses di Setting > Kelola akun.'; };
 function barisLink(n = '', u = '') {
   const w = $('ntautan'), b = el('div', '', 'blink'), a = el('input'), c = el('input'); if (w.children.length >= 6) return;
   a.value = n; a.maxLength = 30; a.placeholder = 'Nama tombol'; a.setAttribute('aria-label', 'Nama tombol'); c.value = u; c.type = 'url'; c.spellcheck = false; c.placeholder = 'https://script.google.com/…/exec?k=…'; c.setAttribute('aria-label', 'Link untuk tombol ini'); a.autocomplete = c.autocomplete = 'off';

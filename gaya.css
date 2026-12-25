@@ -148,7 +148,7 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}#dlihat{width:min(1100px,cal
 #kerangka,#kerangka.kecil{grid-template-columns:minmax(0,1fr)}#buka{display:grid;place-items:center;padding:0;width:46px}#lipat{display:none!important}#bar{padding:6px 12px}
 #samping{position:fixed;inset:0 auto 0 0;width:260px;z-index:5;transform:translateX(-100%);visibility:hidden;transition:transform .18s,visibility .18s}.terbuka #samping{transform:none;visibility:visible}.terbuka #tirai{display:block;position:fixed;inset:0;z-index:4;background:#001f1a90;border:0}
 .kecil #samping span,.kecil #menu p{opacity:1}.kecil .merek{color:#fff}
-.hero>*{grid-area:auto}.hero .teks{order:-1}.hero #gambar2{height:190px}.rumah #bar{display:flex}.rumah #bar b{display:block}.rumah #ruang{grid-row:2}#laut{min-height:52px}#tab button{min-height:44px}#unit button{min-height:40px}.rumah #laut{top:-52px}#kerangka:not(.rumah) #unit{display:none}.rumah #laut #kemasuk{display:none}
+.hero>*{grid-area:auto}.hero .teks{order:-1}.hero #gambar2{height:190px}.rumah #bar{display:flex}.rumah #bar b{display:block}.rumah #ruang{grid-row:2}#laut{min-height:52px}#tab button{min-height:44px}#unit button{min-height:40px}.rumah #laut{top:-52px}#kerangka:not(.rumah,.agenda) #unit{display:none}.rumah #laut #kemasuk{display:none}
 #takun{display:block}#h-akun table{display:block}#h-akun thead{display:none}#h-akun tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:12px 0;border-bottom:1px solid var(--line)}#h-akun td{border:0;padding:2px 0}#h-akun td:nth-child(4){grid-column:1}#h-akun td:last-child{grid-area:1/2/4/3;align-self:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 

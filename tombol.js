@@ -22,7 +22,7 @@
   function turun(t) { const a = naik.get(t); if (!a) return; naik.delete(t); const s = getComputedStyle(t).translate; a.cancel(); t.animate([{ translate: s === 'none' ? '0 0' : s }, { translate: '0 0' }], { duration: 300, easing: 'ease' }); }
   addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse') return; const t = cari(e); for (const x of naik.keys()) if (x !== t) turun(x);
-    if (!t || naik.has(t) || t.offsetWidth > 440 || t.offsetHeight > 130 || t.closest('#menu,#tab,#unit,.map,table,.gt,#ipilih')) return;
+    if (!t || naik.has(t) || t.offsetWidth > 440 || t.offsetHeight > 130 || t.closest('#menu,#tab,#unit,.map,table,.gt,.kal,#ipilih')) return;
     naik.set(t, t.animate([{ translate: '0 0' }, { translate: '0 -2px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }));
   }, true);
   document.addEventListener('pointerleave', () => { for (const x of [...naik.keys()]) turun(x); });
