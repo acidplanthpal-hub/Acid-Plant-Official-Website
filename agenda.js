@@ -19,19 +19,26 @@ for (let i = 0; i < 7; i++) $('aghari').append(el('span', tulisTgl(geserHari('20
 
 function bersihAgenda() { agendaku = null; katAgenda = []; sembunyi.clear(); for (const i of ['agkal', 'aglist', 'agkat', 'eagenda']) $(i).textContent = ''; }
 function terimaAgenda(r) { if (r.agenda) agendaku = r.agenda; katAgenda = r.kategori; }
-async function bukaAgenda() {
+async function bukaAgenda(id) {
+  cekNotif();
   hariAg ||= hariIni(); bulanAg ||= hariAg.slice(0, 7); $('eagenda').textContent = ''; gambarAgenda();
   const siapa = saya.username;
-  try { const r = await api('agendaDaftar'); if (saya.username !== siapa) return; terimaAgenda(r); if (!$('h-agenda').hidden) gambarAgenda(); } catch (e) { gagalApi(e, 'eagenda'); }
+  try { const r = await api('agendaDaftar'); if (saya.username !== siapa) return; terimaAgenda(r); if (!$('h-agenda').hidden) { gambarAgenda(); bukaDariNotif(id); } } catch (e) { gagalApi(e, 'eagenda'); }
+}
+/** Alamat #agenda/<id> dari notifikasi: pindah ke area dan tanggalnya, lalu tampilkan rinciannya. */
+function bukaDariNotif(id) {
+  if (!id) return; history.replaceState(null, '', '#agenda'); const a = agendaku.find(x => x.id === id); if (!a) return kabari('Kegiatan ini sudah dihapus dari agenda.');
+  sembunyi.delete(a.kategori); if (a.unit !== unit) gantiUnit(a.unit); hariAg = a.mulai; bulanAg = hariAg.slice(0, 7); gambarAgenda(); if (!document.querySelector('dialog[open]')) rinci(a);
 }
 function gambarAgenda(arah = 0) { gambarKat(); gambarKalender(arah); gambarHari(); }
 
 // Legenda warna sekaligus penyaring.
 function gambarKat() {
-  $('agkat').replaceChildren(...katAgenda.map(k => {
+  const semua = (teks, mati, fn) => { const b = el('button', teks, 'semua'); b.type = 'button'; b.disabled = mati; b.onclick = () => { fn(); gambarKat(); gambarKalender(); gambarHari(); }; return b; }, n = katAgenda.filter(k => sembunyi.has(k.id)).length;
+  $('agkat').replaceChildren(...(katAgenda.length ? [semua('Lihat semua', !n, () => sembunyi.clear()), semua('Sembunyikan semua', n === katAgenda.length, () => katAgenda.forEach(k => sembunyi.add(k.id)))] : []), ...katAgenda.map(k => {
     const b = warnai(el('button', k.nama), k.id), n = agendaUnit().filter(a => a.kategori === k.id && a.mulai.slice(0, 7) <= bulanAg && a.selesai.slice(0, 7) >= bulanAg).length;
     b.type = 'button'; b.setAttribute('aria-pressed', !sembunyi.has(k.id)); b.title = sembunyi.has(k.id) ? 'Tampilkan ' + k.nama : 'Sembunyikan ' + k.nama; if (n) b.append(el('small', n));
-    b.onclick = () => { sembunyi.has(k.id) ? sembunyi.delete(k.id) : sembunyi.add(k.id); b.setAttribute('aria-pressed', !sembunyi.has(k.id)); gambarKalender(); gambarHari(); }; return b;
+    b.onclick = () => { sembunyi.has(k.id) ? sembunyi.delete(k.id) : sembunyi.add(k.id); gambarKat(); gambarKalender(); gambarHari(); $('agkat').querySelector(`[data-k="${k.id}"]`)?.focus({ preventScroll: true }); }; b.dataset.k = k.id; return b;
   }));
 }
 /** Membagi kegiatan satu minggu ke beberapa baris, supaya yang bertabrakan tertumpuk. */
@@ -74,7 +81,7 @@ function pilihHari(t, geser) {
 }
 function gambarHari() {
   const w = $('aglist'), d = padaHari(hariAg), k = el('div', '', 'kep'), j = el('div'), b = el('button', 'Tambah di tanggal ini', 'tb'); b.type = 'button'; b.onclick = () => formAgenda(null, hariAg);
-  j.append(el('h3', tulisTgl(hariAg, PANJANG)), el('p', !agendaku ? 'Memuat agenda…' : d.length ? `${d.length} kegiatan ${namaUnit(unit)}` : `Belum ada kegiatan ${namaUnit(unit)} di tanggal ini.`)); k.append(j, b);
+  j.append(el('h3', tulisTgl(hariAg, PANJANG)), el('p', !agendaku ? 'Memuat agenda…' : d.length ? `${d.length} kegiatan ${namaUnit(unit)}` : katAgenda.length && katAgenda.every(k => sembunyi.has(k.id)) ? 'Semua kategori sedang disembunyikan. Klik kategori yang ingin dilihat.' : `Belum ada kegiatan ${namaUnit(unit)} di tanggal ini.`)); k.append(j, b);
   w.replaceChildren(k, ...d.map((a, i) => {
     const c = warnai(el('button', '', 'acara'), a.kategori), t = el('span', '', 'jam'), n = selisih(a.mulai, a.selesai) + 1, isi = el('span', '', 'isia'); c.type = 'button'; c.style.setProperty('--i', i);
     t.append(el('b', jamTeks(a.jamMulai)), el('small', jamTeks(a.jamSelesai))); isi.append(el('b', a.nama), el('small', `PIC ${a.pic}` + (n > 1 ? `, hari ke-${selisih(a.mulai, hariAg) + 1} dari ${n}` : '')));
