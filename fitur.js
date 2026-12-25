@@ -7,6 +7,9 @@ const KATEGORI = [
   { id: 'dokumen', nama: 'Document', ket: 'SOP, formulir, MSDS, dan pengumuman.' },
 ];
 
+// Area di sakelar atas. Menu buatan admin memilih areanya di Atur menu; fitur di bawah ini tampil di semua area.
+const UNIT = [{ id: 'hpal', nama: 'HPAL' }, { id: 'onc', nama: 'ONC' }];
+
 // Tambah fitur baru = tambah satu baris di sini. Tab atas, menu samping, dan beranda mengikuti otomatis.
 // id: huruf kecil tanpa spasi (jangan 'beranda' atau 'akun'), kategori: id dari daftar di atas, url: folder halaman
 // ikon: qr, stok, cuti, gudang, dokumen, hitung, link      khusus: 'admin' (opsional, hanya tampil untuk admin)

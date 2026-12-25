@@ -24,7 +24,10 @@ const adm = () => saya?.peran === 'admin';
 let menuku = [];
 const boleh = () => [...(saya === TAMU ? [] : FITUR).filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: { tabel: 'tabel', sistem: 'sistem' }[m.tipe] || 'dokumen' }))];
 
-const kelompok = () => KATEGORI.map(g => [g, boleh().filter(f => f.kategori === g.id)]).filter(x => x[1].length);
+// Area yang sedang dipilih. Ini hanya mengatur tampilan; hak akses tetap diatur per menu dan per akun.
+let unit = UNIT[0].id; try { const u = localStorage.getItem('aph-unit'); if (UNIT.some(x => x.id === u)) unit = u; } catch {}
+const cocok = f => !f.menu?.unit || f.menu.unit === unit, tampil = () => boleh().filter(cocok);
+const kelompok = () => KATEGORI.map(g => [g, tampil().filter(f => f.kategori === g.id)]).filter(x => x[1].length);
 const kartu = f => { const c = el('a', '', 'kartu'), i = el('i'), t = el('div'); c.href = '#' + f.id; i.append(ik(f.ikon)); t.append(el('h3', f.nama), el('p', f.ket)); c.append(i, t); return c; };
 
 // ---- login
@@ -79,13 +82,31 @@ async function muatAwal() {
 }
 function layarUtama(a) {
   saya = a; jam(); const tamu = a === TAMU; $('bsandi').hidden = $('bkeluar').hidden = tamu; $('smasuk').hidden = $('kemasuk').hidden = !tamu; $('masuk').hidden = true; $('kerangka').hidden = false; $('gambar2').append(document.querySelector('.gambar'));
+  gambarMenu(); gambarTab(); gambarPost();
+  rute();
+}
+function gambarMenu() {
   const m = $('menu'); m.textContent = '';
   const tambah = (id, ikon, nama) => { const x = el('a'); x.href = '#' + id; x.title = nama; x.append(ik(ikon), el('span', nama)); m.append(x); };
   tambah('beranda', 'rumah', 'Beranda');
   for (const [g, daftar] of kelompok()) { m.append(el('p', g.nama)); daftar.forEach(f => tambah(f.id, f.ikon, f.nama)); }
   if (adm()) { m.append(el('p', 'Admin')); tambah('akun', 'orang', 'Kelola akun'); }
-  gambarTab(); gambarPost();
-  rute();
+}
+$('unit').append(...UNIT.map(u => { const b = el('button', u.nama); b.type = 'button'; b.dataset.id = u.id; b.onclick = () => gantiUnit(u.id); return b; }));
+function pilihUnit(u) {
+  unit = u; try { localStorage.setItem('aph-unit', u); } catch {}
+  $('unit').style.setProperty('--ke', UNIT.findIndex(x => x.id === u)); for (const b of $('unit').children) b.setAttribute('aria-pressed', b.dataset.id === u);
+}
+pilihUnit(unit);
+function gantiUnit(u) {
+  if (u === unit) return; const buka = laci; pilihUnit(u); gambarMenu(); gambarTab();
+  const h = location.hash.slice(1).split('/')[0] || 'beranda', f = boleh().find(f => f.id === h);
+  if (f && !cocok(f)) { location.hash = 'beranda'; return; }
+  tandai(h, f); const g = KATEGORI.find(g => g.id === buka); if (g) bukaLaci(g, [...$('tab').children].find(b => b.dataset.id === g.id));
+}
+function tandai(h, f) {
+  for (const a of $('menu').querySelectorAll('a')) a.hash === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const b of $('tab').children) b.classList.toggle('kini', b.dataset.id === f?.kategori);
 }
 function rute() {
   if (!$('masuk').hidden) return;
@@ -93,12 +114,13 @@ function rute() {
   const post = /^post-/.test(h), tulis = h === 'tulis' && saya.posting;
   if (!f && !post && !tulis && !(h === 'akun' && adm())) h = 'beranda';
   $('kerangka').classList.remove('terbuka'); tutupLaci();
-  for (const a of $('menu').querySelectorAll('a')) a.hash === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  // Link langsung ke menu area lain: sakelarnya ikut pindah.
+  if (f && !cocok(f)) { pilihUnit(f.menu.unit); gambarMenu(); gambarTab(); }
+  tandai(h, f);
   document.title = (f ? f.nama : h === 'akun' ? 'Kelola akun' : 'Beranda') + ' | Acid Plant Official';
-  for (const b of $('tab').children) b.classList.toggle('kini', b.dataset.id === f?.kategori);
   // Di beranda, tab berada di laut bawah gambar. Di halaman alat, tab pindah ke bar atas.
   const rumah = h === 'beranda'; $('kerangka').classList.toggle('rumah', rumah);
-  if (rumah) $('laut').append($('tab'), $('kemasuk'), $('laci')); else { $('bar').append($('tab'), $('kemasuk')); $('kerangka').append($('laci')); }
+  if (rumah) $('laut').append($('unit'), $('tab'), $('kemasuk'), $('laci')); else { $('bar').append($('unit'), $('tab'), $('kemasuk')); $('kerangka').append($('laci')); }
   const sistem = f?.menu?.tipe === 'sistem'; $('kerangka').classList.toggle('alat', !!f && (!f.menu || sistem));
   $('h-beranda').hidden = !rumah; $('h-akun').hidden = h !== 'akun'; $('h-baca').hidden = !post; $('h-tulis').hidden = !tulis; $('h-menu').hidden = !f?.menu || sistem;
   // Alat tetap terbuka di belakang layar, jadi isiannya tidak hilang saat pindah menu.
@@ -122,11 +144,11 @@ function gambarTab() {
 function bukaLaci(g, b) {
   laci = g.id;
   for (const x of $('tab').children) x.setAttribute('aria-expanded', x === b);
-  const t = el('div', '', 'judulp'), k = el('div', '', 'kisi'), daftar = boleh().filter(f => f.kategori === g.id);
+  const t = el('div', '', 'judulp'), k = el('div', '', 'kisi'), daftar = tampil().filter(f => f.kategori === g.id), area = UNIT.find(x => x.id === unit).nama;
   t.append(el('h2', g.nama), el('p', g.ket));
   k.append(...daftar.map(kartu));
   if (adm()) { const b = el('button', '', 'kartu baru'), i = el('i'); i.append(ik('plus')); b.append(i, el('h3', 'Tambah menu')); b.onclick = () => aturMenu(null, g.id); k.append(b); }
-  else if (!daftar.length) k.append(el('p', saya === TAMU ? 'Belum ada yang dibuka untuk umum di sini. Masuk untuk melihat selengkapnya.' : 'Belum ada menu di kategori ini.', 'kosong'));
+  else if (!daftar.length) k.append(el('p', saya === TAMU ? 'Belum ada menu ' + area + ' yang dibuka untuk umum di sini. Masuk untuk melihat selengkapnya.' : 'Belum ada menu ' + area + ' di kategori ini.', 'kosong'));
   [...k.children].forEach((x, i) => x.style.setProperty('--i', i));
   const isi = el('div', '', 'isip'); isi.append(t, k); $('ipanel').replaceChildren(isi);
   $('laci').classList.add('buka'); $('panel').style.height = isi.offsetHeight + 'px';
@@ -138,7 +160,7 @@ function tutupLaci() {
 }
 new ResizeObserver(() => { const x = $('ipanel').firstChild; if (laci && x) $('panel').style.height = x.offsetHeight + 'px'; }).observe($('ipanel'));
 $('lapis').onclick = tutupLaci;
-document.addEventListener('click', e => { if (laci && !e.target.closest('#tab, #laci, dialog')) tutupLaci(); });
+document.addEventListener('click', e => { if (laci && !e.target.closest('#tab, #laci, #unit, dialog')) tutupLaci(); });
 $('panel').onclick = e => { if (e.target.closest('a')) tutupLaci(); };
 const kecil = v => { $('kerangka').classList.toggle('kecil', v); isiTombol('lipat', 'lipat', v ? 'Lebarkan menu' : 'Kecilkan menu'); };
 try { kecil(localStorage.getItem('aph-menu') === '1'); } catch {}

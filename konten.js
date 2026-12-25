@@ -188,7 +188,7 @@ function susunBlok(blok, buat) {
   for (const b0 of blok) { const b = bacaBlok(b0); if (b.t !== 'b') { baris = null; out.push(buat(b)); continue; } if (!baris) out.push(baris = el('div', '', 'tmbls')); baris.append(tombolPost(b)); }
   return out;
 }
-const LINK_RAHASIA = /script\.google\.com\/\S*[?&](k|key|tiket)=|alat\/lms\/\S*#/i;
+const LINK_RAHASIA = /script\.google\.com\/\S*[?&](k|key|tiket)=|alat\/(lms|inventory)\/\S*#/i;
 function rapiLink(v) {
   v = String(v || '').trim(); if (!v) throw new Galat('Alamat link belum diisi.');
   if (LINK_RAHASIA.test(v)) throw new Galat('Link ini berisi kunci sistem, jadi tidak boleh ada di postingan. Arahkan pembaca ke menunya saja.');
@@ -333,6 +333,7 @@ async function unduhLangsung(x, b) {
 let folderKini = '', menuKini = null, isiKini = [], suntingMenu = null;
 function aturMenu(m, kategori) {
   suntingMenu = m; $('jmenu').textContent = m ? 'Atur menu' : 'Tambah menu'; $('nkat').replaceChildren(...KATEGORI.map(k => new Option(k.nama, k.id))); $('nkat').value = m?.kategori || kategori;
+  $('nunit').replaceChildren(new Option(UNIT.map(u => u.nama).join(' dan '), ''), ...UNIT.map(u => new Option('Hanya ' + u.nama, u.id))); $('nunit').value = m ? m.unit || '' : unit;
   $('nnama').value = m?.nama || ''; $('nket').value = m?.ket || ''; $('ntipe').value = m?.tipe || 'dokumen'; $('nkolom').value = m?.kolom.join(', ') || ''; $('nlihat').value = m?.lihat || 'semua'; $('ntambah').value = m?.tambah || 'semua';
   $('ntautan').textContent = ''; $('nkunci').value = ''; $('hkunci').textContent = 'Dari sistemnya, supaya akun yang diizinkan bisa mengisi data lewat web.'; $('nhapus').hidden = !m; $('enmenu').textContent = ''; $('fmenu').querySelector('.utama').disabled = m?.tipe === 'sistem';
   if (m?.tipe === 'sistem') api('sistemBuka', { id: m.id, atur: true }).then(r => { if (suntingMenu !== m) return; if (r.adaKunci) $('hkunci').textContent = 'Sudah terisi. Kosongkan jika tidak diganti.'; $('ntautan').textContent = ''; r.tautan.forEach(x => barisLink(x.n, x.u)); $('fmenu').querySelector('.utama').disabled = false; }, e => gagalApi(e, 'enmenu'));
@@ -354,7 +355,9 @@ function barisLink(n = '', u = '') {
 $('ntambahlink').onclick = () => { barisLink(); $('ntautan').lastChild.firstChild.focus(); };
 const daftarLink = () => [...$('ntautan').children].map(b => { const [n, u] = b.querySelectorAll('input'); return { n: n.value.trim(), u: u.value.trim() }; }).filter(x => x.u);
 /** Link LMS (…/exec?tampilan=lms&k=…) dibuka dengan halaman alat/lms di website ini. Link lain dibuka apa adanya. */
-const alamatSistem = u => /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=lms&/.test(u) ? 'alat/lms/index.html?v=2#' + encodeURIComponent(u) : u;
+/** Dashboard HTML milik website untuk sistem yang link-nya memuat ?tampilan=… */
+const DASBOR = { lms: 'alat/lms/index.html?v=3#', inventory: 'alat/inventory/index.html?v=3#' };
+const alamatSistem = u => { const t = /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=(lms|inventory)&/.exec(u); return t ? DASBOR[t[1]] + encodeURIComponent(u) : u; };
 /** Menampilkan sistem lain (web app Google) di dalam halaman, satu tombol per link. Alamatnya baru diminta saat menunya dibuka. */
 async function bukaSistem(m) {
   const w = bingkai[m.id] = el('div', '', 'sistem'), b = el('div', '', 'kepsis'), pilih = el('div', '', 'pilih'), aksi = el('div', '', 'baris'), isi = el('div', '', 'wadah'), ket = el('p', 'Membuka sistem…', 'info');
@@ -381,7 +384,7 @@ function terimaMenu(m) { menuku = m; SESI.tulis({ ...SESI.baca(), menu: m }); }
 $('fmenu').onsubmit = e => {
   e.preventDefault();
   proses(e.target, 'enmenu', async () => {
-    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value, tautan: $('ntipe').value === 'sistem' ? daftarLink() : [], kunci: $('nkunci').value.trim() });
+    const r = await api('menuSimpan', { id: suntingMenu?.id, kategori: $('nkat').value, unit: $('nunit').value, nama: $('nnama').value, ket: $('nket').value, tipe: $('ntipe').value, kolom: $('nkolom').value.split(','), lihat: $('nlihat').value, tambah: $('ntambah').value, tautan: $('ntipe').value === 'sistem' ? daftarLink() : [], kunci: $('nkunci').value.trim() });
     tutupSistem(r.id); terimaMenu(r.menu); $('dmenu').close(); if (location.hash !== '#' + r.id) history.pushState(null, '', '#' + r.id); layarUtama(saya); kabari(suntingMenu ? 'Menu disimpan.' : 'Menu dibuat.');
   });
 };
