@@ -21,7 +21,7 @@ const TAMU = { peran: 'tamu', nama: '', username: '', posting: false };
 let saya = TAMU, setup = false, bingkai = {}, akun = [], sunting = null;
 const adm = () => saya?.peran === 'admin';
 // Fitur bawaan dari fitur.js, ditambah menu yang dibuat admin lewat website.
-let menuku = [];
+let menuku = [], dimuat = false; // dimuat: daftar menu dari server sudah diterima
 const boleh = () => [...(saya === TAMU ? [] : FITUR).filter(f => !f.khusus || f.khusus === saya.peran), ...menuku.map(m => ({ ...m, menu: m, ikon: { tabel: 'tabel', sistem: 'sistem' }[m.tipe] || 'dokumen' }))];
 
 // Area yang sedang dipilih. Ini hanya mengatur tampilan; hak akses tetap diatur per menu dan per akun.
@@ -35,7 +35,7 @@ function lepasSesi() {
   saya = TAMU; SESI.tulis(null);
   for (const f of Object.values(bingkai)) f.remove(); bingkai = {}; akun = []; $('takun').textContent = '';
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  menuku = []; bersihKonten();
+  menuku = []; dimuat = false; bersihKonten();
 }
 function layarTamu() { lepasSesi(); if (location.hash === '#akun' || location.hash === '#tulis') history.replaceState(null, '', '#beranda'); layarUtama(TAMU); muatAwal(); }
 function layarMasuk(pesan = '') {
@@ -74,10 +74,12 @@ $('tamu').onclick = layarTamu;
 async function muatAwal() {
   try {
     const sebagai = saya.username, r = await api('awal'); if (saya.username !== sebagai) return;
+    const buka = laci; dimuat = true;
     if (r.akun) SESI.tulis({ ...SESI.baca(), akun: r.akun, menu: r.menu });
     else try { localStorage.setItem('aph-umum', JSON.stringify({ menu: r.menu, post: r.post })); } catch {}
     terimaPost(r.post);
     if (JSON.stringify([saya, menuku]) !== JSON.stringify([r.akun || TAMU, r.menu])) { menuku = r.menu; if ($('masuk').hidden) layarUtama(r.akun || TAMU); }
+    const g = KATEGORI.find(g => g.id === buka); if (g && $('masuk').hidden) bukaLaci(g, [...$('tab').children].find(b => b.dataset.id === g.id));
   } catch (e) { if (e.kode === 'SESI') layarMasuk(e.message); else { $('kabar').textContent = ''; $('epost').textContent = e.message; } }
 }
 function layarUtama(a) {
@@ -148,7 +150,7 @@ function bukaLaci(g, b) {
   t.append(el('h2', g.nama), el('p', g.ket));
   k.append(...daftar.map(kartu));
   if (adm()) { const b = el('button', '', 'kartu baru'), i = el('i'); i.append(ik('plus')); b.append(i, el('h3', 'Tambah menu')); b.onclick = () => aturMenu(null, g.id); k.append(b); }
-  else if (!daftar.length) k.append(el('p', saya === TAMU ? 'Belum ada menu ' + area + ' yang dibuka untuk umum di sini. Masuk untuk melihat selengkapnya.' : 'Belum ada menu ' + area + ' di kategori ini.', 'kosong'));
+  else if (!daftar.length) k.append(el('p', !dimuat ? 'Memuat menu…' : saya === TAMU ? 'Belum ada menu ' + area + ' yang dibuka untuk umum di sini. Masuk untuk melihat selengkapnya.' : 'Belum ada menu ' + area + ' di kategori ini.', 'kosong'));
   [...k.children].forEach((x, i) => x.style.setProperty('--i', i));
   const isi = el('div', '', 'isip'); isi.append(t, k); $('ipanel').replaceChildren(isi);
   $('laci').classList.add('buka'); $('panel').style.height = isi.offsetHeight + 'px';
