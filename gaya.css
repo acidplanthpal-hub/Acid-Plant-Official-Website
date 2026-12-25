@@ -19,11 +19,15 @@ main{padding-block:44px 72px;flex:1}
 
 /* gambar pabrik */
 .gambar{display:block;width:100%}
-.sun{fill:light-dark(#f5d938,#e9efe0)}.h1{fill:light-dark(#b9cf9a,#0c3f38)}.h2{fill:light-dark(#6fa07f,#0a4a40)}.uap{fill:light-dark(#fffbe6,#2b5a52)}
-.a1{fill:light-dark(#f4f7f3,#b9cdc6)}.a2{fill:light-dark(#c3d3cd,#7d9a91)}.b1{fill:light-dark(#2b8374,#2b8374)}.b2{fill:#145f53}.hi{fill:#fff;opacity:.45}
-.ln{stroke:#00463c;stroke-opacity:.35;stroke-width:3;fill:none}.rd{fill:var(--red)}
-.pp{fill:none;stroke:light-dark(#f4f7f3,#b9cdc6);stroke-width:12;stroke-linejoin:round}.rk{fill:none;stroke:#00463c;stroke-width:5}.cv{fill:none;stroke:#00463c;stroke-width:9}
-.sf1{fill:#f5d938}.sf2{fill:#d3ad14}.gd{fill:light-dark(#00463c,#02201c)}.wv{stroke:light-dark(#7cc0ae,#1d6458);stroke-width:4;stroke-linecap:round;fill:none}
+.gambar{--m:0%}.sun{fill:#f5d938}.bulan{fill:#f1f3e2}.kawah{fill:#d5dbcd}.h1{fill:color-mix(in srgb,#b9cf9a,#17423f var(--m,0%))}.h2{fill:color-mix(in srgb,#6fa07f,#103531 var(--m,0%))}.uap{fill:color-mix(in srgb,#fffbe6,#3d5c62 var(--m,0%))}
+.a1{fill:color-mix(in srgb,#f4f7f3,#93aba8 var(--m,0%))}.a2{fill:color-mix(in srgb,#bccdc7,#5d7977 var(--m,0%))}.b1{fill:color-mix(in srgb,#2b8374,#236c63 var(--m,0%))}.b2{fill:color-mix(in srgb,#145f53,#11453f var(--m,0%))}.hi{fill:#fff;opacity:.42}
+.ln{stroke:#00463c;stroke-opacity:.35;stroke-width:3;fill:none}.rd{fill:color-mix(in srgb,#d8432f,#a53a2c var(--m,0%))}.byr{fill:#3a0500;opacity:.25}
+.pp{fill:none;stroke:color-mix(in srgb,#f4f7f3,#93aba8 var(--m,0%));stroke-width:12;stroke-linejoin:round}.rk{fill:none;stroke:color-mix(in srgb,#00463c,#2f5f58 var(--m,0%));stroke-width:5}.cv{fill:none;stroke:color-mix(in srgb,#00463c,#2f5f58 var(--m,0%));stroke-width:9}
+.sf1{fill:color-mix(in srgb,#f5d938,#b7a034 var(--m,0%))}.sf2{fill:color-mix(in srgb,#d3ad14,#836d14 var(--m,0%))}.gd{fill:color-mix(in srgb,#00463c,#021d1b var(--m,0%))}
+/* langit: posisi diatur langit.js */
+.benda{transition:transform 1.9s cubic-bezier(.2,.75,.25,1),opacity .8s}.gambar clipPath~*,.gambar rect{transition:transform 1.9s cubic-bezier(.2,.75,.25,1)}.gambar .hi{transition:transform 1.9s cubic-bezier(.2,.75,.25,1)}.sf2{transition:opacity 1.5s}
+.bintang circle{fill:#fff}.bintang .kedip{animation:kedip 4s ease-in-out var(--d) infinite}@keyframes kedip{50%{opacity:.25}}.lampu{fill:#ffe58a}.pijar{opacity:.28}.suar{fill:#ff5a45;animation:kedip 2.4s ease-in-out infinite}
+.gelap .hero,.gelap .sisi{filter:brightness(.88)}.langitgelap .teks,.langitgelap>h1{text-shadow:0 1px 10px #071c2a88}
 /* formulir */
 label{display:grid;gap:6px;font-weight:600;font-size:15px}
 input,select{width:100%;min-height:48px;padding:0 14px;font:inherit;font-weight:400;color:inherit;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
@@ -82,7 +86,7 @@ svg.ik{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stro
 .kartu:hover{border-color:var(--on)}.kartu h3{font-size:20px}.kartu p{color:var(--mut);margin-top:6px;font-size:15px}
 .kartu i{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:4px;background:var(--panel);color:var(--sulfur)}.kartu i svg{width:32px;height:32px}
 /* sakelar HPAL dan ONC */
-#unit{--ke:0;flex:none;position:relative;display:grid;grid-template-columns:repeat(2,84px);padding:3px;border-radius:99px;background:#00352d;isolation:isolate}
+#unit{--ke:0;flex:none;position:relative;display:grid;grid-template-columns:repeat(2,84px);padding:3px;border-radius:99px;background:light-dark(#00352d,#021f1b);box-shadow:0 0 0 1px light-dark(transparent,#ffffff30);isolation:isolate}
 #unit::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:84px;border-radius:99px;background:var(--sulfur);transform:translateX(calc(var(--ke)*100%));transition:transform .42s cubic-bezier(.3,1.25,.5,1)}
 #unit button{min-height:34px;border:0;border-radius:99px;background:none;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:color .25s}#unit button[aria-pressed=true]{color:#00352d}#unit button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* tab di laut bawah gambar */
