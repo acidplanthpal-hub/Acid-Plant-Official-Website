@@ -356,8 +356,8 @@ $('ntambahlink').onclick = () => { barisLink(); $('ntautan').lastChild.firstChil
 const daftarLink = () => [...$('ntautan').children].map(b => { const [n, u] = b.querySelectorAll('input'); return { n: n.value.trim(), u: u.value.trim() }; }).filter(x => x.u);
 /** Link LMS (…/exec?tampilan=lms&k=…) dibuka dengan halaman alat/lms di website ini. Link lain dibuka apa adanya. */
 /** Dashboard HTML milik website untuk sistem yang link-nya memuat ?tampilan=… */
-const DASBOR = { lms: 'alat/lms/index.html?v=4#', inventory: 'alat/inventory/index.html?v=4#' };
-const alamatSistem = u => { const t = /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=(lms|inventory)&/.exec(u); return t ? DASBOR[t[1]] + encodeURIComponent(u) : u; };
+const DASBOR = { lms: 'alat/lms/index.html?v=4#', inventory: 'alat/inventory/index.html?v=4#', roster: 'alat/roster/index.html?v=5#' };
+const alamatSistem = u => { const t = /^https:\/\/script\.google\.com\/[^?]+\/exec\?tampilan=(lms|inventory|roster)&/.exec(u); return t ? DASBOR[t[1]] + encodeURIComponent(u) : u; };
 /** Menampilkan sistem lain (web app Google) di dalam halaman, satu tombol per link. Alamatnya baru diminta saat menunya dibuka. */
 async function bukaSistem(m) {
   const w = bingkai[m.id] = el('div', '', 'sistem'), b = el('div', '', 'kepsis'), pilih = el('div', '', 'pilih'), aksi = el('div', '', 'baris'), isi = el('div', '', 'wadah'), ket = el('p', 'Membuka sistem…', 'info');
